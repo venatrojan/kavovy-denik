@@ -15,10 +15,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
-  <!-- Firebase Compat SDK v10.12.2 -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- Firebase Compat SDK v10.12.5 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 
   <style>
     :root {
@@ -3056,7 +3056,7 @@
       if (!c) return '';
       const age = daysSince(c.roastDate);
       const brews = (c.brews || []).slice(0, 6);
-      let out = 'VÝBAVA:\n- ' + EQUIPMENT_DATA.grinder + '\n- ' + EQUIPMENT_DATA.accessories + '\n- Preference: ' + EQUIPMENT_DATA.preferences + '\n\n';
+      let out = 'VÝBAVA:\n- ' + EQUIPMENT_DATA.grinder + '\n- ' + EQUIPMENT_DATA.accessories + '\n- Preference: ' + EQUIPMENT_DATA.preferences + '\n- Zásady: ' + EQUIPMENT_DATA.principles.join(' ') + '\n\n';
       out += 'KÁVA:\n- ' + (c.roastery ? c.roastery + ' – ' : '') + c.name + '\n';
       out += '- Původ: ' + (c.origin || 'neuvedeno') + ' | Zpracování: ' + (c.process || 'neuvedeno') + '\n';
       if (age !== null) out += '- Stáří od pražení: ' + age + ' dní\n';
@@ -3070,27 +3070,93 @@
       return out;
     }
 
-    function extractApiReply(data) {
+    function extractAiText(data) {
       if (!data || typeof data !== 'object') return null;
-      if (Array.isArray(data.outputs)) {
+
+      // 1. Prohledat data.outputs i data.interaction?.outputs (přeskočit thought bloky)
+      const outputs = Array.isArray(data.outputs)
+        ? data.outputs
+        : (Array.isArray(data.interaction?.outputs) ? data.interaction.outputs : null);
+
+      if (outputs) {
         const texts = [];
-        for (const o of data.outputs) {
-          if (!o || o.type === 'thought' || o.type === 'thinking') continue;
-          if (typeof o.text === 'string' && o.text.trim()) texts.push(o.text.trim());
-          else if (o.content && Array.isArray(o.content.parts)) {
-            const joined = o.content.parts.map(p => p?.text || '').filter(Boolean).join('');
-            if (joined.trim()) texts.push(joined.trim());
+        for (const item of outputs) {
+          if (!item || typeof item !== 'object') continue;
+          if (item.type === 'thought' || item.type === 'thinking' || item.thought === true) continue;
+
+          if (typeof item.text === 'string' && item.text.trim()) {
+            texts.push(item.text.trim());
+          }
+          if (typeof item.content === 'string' && item.content.trim()) {
+            texts.push(item.content.trim());
+          } else if (Array.isArray(item.content)) {
+            for (const sub of item.content) {
+              if (!sub || sub.thought === true || sub.type === 'thought') continue;
+              if (typeof sub === 'string' && sub.trim()) texts.push(sub.trim());
+              else if (typeof sub.text === 'string' && sub.text.trim()) texts.push(sub.text.trim());
+            }
+          } else if (item.content && Array.isArray(item.content.parts)) {
+            for (const p of item.content.parts) {
+              if (p && !p.thought && typeof p.text === 'string' && p.text.trim()) texts.push(p.text.trim());
+            }
+          }
+          if (Array.isArray(item.parts)) {
+            for (const p of item.parts) {
+              if (p && !p.thought && typeof p.text === 'string' && p.text.trim()) texts.push(p.text.trim());
+            }
           }
         }
         if (texts.length) return texts.join('\n\n');
       }
-      if (typeof data.output === 'string' && data.output.trim()) return data.output.trim();
-      if (data.output?.text) return data.output.text.trim();
-      if (data.candidates?.[0]?.content?.parts) {
-        const joined = data.candidates[0].content.parts.map(p => p?.text || '').filter(Boolean).join('');
-        if (joined.trim()) return joined.trim();
+
+      // 2. Prohledat data.candidates (generateContent formát, bez p.thought)
+      if (Array.isArray(data.candidates)) {
+        const texts = [];
+        for (const cand of data.candidates) {
+          const parts = cand?.content?.parts;
+          if (Array.isArray(parts)) {
+            for (const p of parts) {
+              if (p && !p.thought && typeof p.text === 'string' && p.text.trim()) {
+                texts.push(p.text.trim());
+              }
+            }
+          }
+        }
+        if (texts.length) return texts.join('\n\n');
       }
-      if (typeof data.text === 'string' && data.text.trim()) return data.text.trim();
+
+      // 3. Zkontrolovat přímá pole output, text, response, message
+      const directFields = [data.output, data.text, data.response, data.message];
+      for (const f of directFields) {
+        if (typeof f === 'string' && f.trim()) return f.trim();
+        if (f && typeof f === 'object' && typeof f.text === 'string' && f.text.trim()) return f.text.trim();
+      }
+
+      // 4. Rekurzivní průchod jako poslední záchrana (mimo thought/thinking/usage/metadata)
+      const collected = [];
+      const skipKeys = new Set(['thought', 'thinking', 'usage', 'metadata', 'usageMetadata', 'thoughtSignature']);
+      function walk(node, depth) {
+        if (!node || depth > 8) return;
+        if (Array.isArray(node)) {
+          node.forEach(el => walk(el, depth + 1));
+          return;
+        }
+        if (typeof node === 'object') {
+          if (node.type === 'thought' || node.type === 'thinking' || node.thought === true) return;
+          for (const k of Object.keys(node)) {
+            if (skipKeys.has(k)) continue;
+            const val = node[k];
+            if ((k === 'text' || k === 'content') && typeof val === 'string' && val.trim()) {
+              collected.push(val.trim());
+            } else if (val && typeof val === 'object') {
+              walk(val, depth + 1);
+            }
+          }
+        }
+      }
+      walk(data, 0);
+      if (collected.length) return [...new Set(collected)].join('\n\n');
+
       return null;
     }
 
@@ -3099,8 +3165,11 @@
       const name = c ? c.name : 'Káva';
       return `
         <div class="stack-16">
-          <section class="card stack-4">
-            <h2 class="t-title">${esc(name)}</h2>
+          <section class="card stack-8">
+            <div class="row-between">
+              <h2 class="t-title">${esc(name)}</h2>
+              <button id="baristaCopyCtxBtn" type="button" class="btn btn-link-on-light">Zkopírovat pro chat</button>
+            </div>
             <p class="t-mono t-bold">Model: ${esc(state.settings.geminiModel || DEFAULT_MODEL)}</p>
           </section>
 
@@ -3112,7 +3181,8 @@
 
           <div class="row-wrap">
             <button type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;" data-quick-q="Co upravit na příště?">Co upravit na příště?</button>
-            <button type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;" data-quick-q="Doporuč kliky na malou V60.">Kliky na V60</button>
+            <button type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;" data-quick-q="Doporuč kliky na malou V60.">Kliky na malou V60</button>
+            <button type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;" data-quick-q="Jaký recept doporučíš do termosky?">Recept do termosky</button>
           </div>
 
           <form id="baristaForm" class="stack-12">
@@ -3121,6 +3191,41 @@
           </form>
         </div>
       `;
+    }
+
+    async function callInteractionsEndpoint(model, apiKey, fullPrompt) {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify({ model, input: fullPrompt })
+      });
+      return res;
+    }
+
+    async function callGenerateContentEndpoint(model, apiKey, fullPrompt) {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: fullPrompt }] }]
+        })
+      });
+      return res;
+    }
+
+    async function readApiError(res) {
+      let errMsg = res.statusText || 'Neznámá chyba';
+      try {
+        const errJson = await res.json();
+        errMsg = errJson?.error?.message || errJson?.message || errMsg;
+      } catch (e) {}
+      return 'Chyba ' + res.status + ': ' + errMsg;
     }
 
     async function sendBaristaQuestion(coffeeId, text) {
@@ -3136,34 +3241,57 @@
       state.baristaLoading = true;
       render();
 
+      const apiKey = state.settings.geminiApiKey.trim();
+      const primaryModel = (state.settings.geminiModel || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
       const historyStr = state.baristaMessages.slice(-6).map(m => (m.role === 'user' ? 'Uživatel: ' : 'Barista: ') + m.text).join('\n');
       const fullPrompt = 'Jsi český specialista na výběrovou kávu. Odpovídej stručně, věcně a bez emoji.\n\n' +
         buildCoffeeContext(coffeeId) + '\nKONVERZACE:\n' + historyStr;
 
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const fallbacks = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].filter(m => m !== primaryModel);
+
       try {
-        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': state.settings.geminiApiKey.trim()
-          },
-          body: JSON.stringify({
-            model: (state.settings.geminiModel || DEFAULT_MODEL).trim(),
-            input: fullPrompt
-          })
-        });
+        let usedModel = primaryModel;
+        let res = await callInteractionsEndpoint(usedModel, apiKey, fullPrompt);
+
+        // Retry jednou po 1,2 s při 503 / 429
+        if (res.status === 503 || res.status === 429) {
+          await sleep(1200);
+          res = await callInteractionsEndpoint(usedModel, apiKey, fullPrompt);
+        }
+
+        // Automatický fallback na méně vytížené modely při přetrvávajícím 503 / 429
+        if (res.status === 503 || res.status === 429) {
+          for (const fbModel of fallbacks) {
+            const fbRes = await callInteractionsEndpoint(fbModel, apiKey, fullPrompt);
+            if (fbRes.ok || (fbRes.status !== 503 && fbRes.status !== 429)) {
+              res = fbRes;
+              usedModel = fbModel;
+              break;
+            }
+          }
+        }
+
+        // Fallback na generateContent při 404 na starším AIza klíči
+        if (res.status === 404 && apiKey.startsWith('AIza')) {
+          res = await callGenerateContentEndpoint(usedModel, apiKey, fullPrompt);
+        }
 
         if (!res.ok) {
-          let errMsg = res.statusText || 'Neznámá chyba';
-          try {
-            const errJson = await res.json();
-            errMsg = errJson?.error?.message || errJson?.message || errMsg;
-          } catch (e) {}
-          state.baristaMessages.push({ role: 'model', text: 'Chyba ' + res.status + ': ' + errMsg });
+          const errText = await readApiError(res);
+          state.baristaMessages.push({ role: 'model', text: errText });
         } else {
           const data = await res.json();
-          const reply = extractApiReply(data);
-          state.baristaMessages.push({ role: 'model', text: reply || 'Nepodařilo se přečíst odpověď z API.' });
+          const reply = extractAiText(data);
+          if (reply) {
+            const note = usedModel !== primaryModel ? ('\n\n[Použit záložní model: ' + usedModel + ']') : '';
+            state.baristaMessages.push({ role: 'model', text: reply + note });
+          } else {
+            state.baristaMessages.push({
+              role: 'model',
+              text: 'Neočekávaný formát odpovědi z API: ' + JSON.stringify(data).slice(0, 400)
+            });
+          }
         }
       } catch (err) {
         state.baristaMessages.push({ role: 'model', text: 'Chyba spojení: ' + (err.message || err) });
@@ -3175,6 +3303,10 @@
     }
 
     function bindBaristaView(coffeeId) {
+      document.getElementById('baristaCopyCtxBtn')?.addEventListener('click', () => {
+        const prompt = buildCoffeeContext(coffeeId) + '\nTady jsou moje poslední pokusy s touhle kávou. Co upravit na příště?';
+        copyToClipboard(prompt);
+      });
       document.querySelectorAll('[data-quick-q]').forEach(btn => {
         btn.addEventListener('click', () => sendBaristaQuestion(coffeeId, btn.dataset.quickQ));
       });
