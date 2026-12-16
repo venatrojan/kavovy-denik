@@ -573,17 +573,21 @@
             <span id="apiKeyStatusBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold"></span>
           </div>
           <div class="relative flex items-center">
-            <input type="password" id="apiKeyInput" placeholder="AIzaSy…" autocomplete="off" class="w-full pr-11 pl-3.5 py-2.5 rounded-xl border border-borderwarm bg-parchment/40 focus:bg-white focus:outline-none focus:border-caramel">
+            <input type="password" id="apiKeyInput" placeholder="AQ.… nebo AIzaSy…" autocomplete="off" class="w-full pr-11 pl-3.5 py-2.5 rounded-xl border border-borderwarm bg-parchment/40 focus:bg-white focus:outline-none focus:border-caramel">
             <button type="button" id="toggleApiKeyVisBtn" class="absolute right-2.5 p-1.5 text-espresso-muted hover:text-espresso" aria-label="Zobrazit/skrýt klíč">
               <svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
             </button>
           </div>
+          <div>
+            <label for="aiModelInput" class="block text-[11px] font-semibold text-espresso-muted uppercase mb-1">Model (volitelné)</label>
+            <input type="text" id="aiModelInput" placeholder="gemini-4-hydrogen" autocomplete="off" class="w-full px-3.5 py-2 rounded-xl border border-borderwarm bg-parchment/40 focus:bg-white focus:outline-none focus:border-caramel font-mono text-xs">
+          </div>
           <div class="flex gap-2">
-            <button type="button" id="saveApiKeyBtn" class="flex-1 py-2 rounded-xl bg-caramel hover:bg-caramel-dark text-white text-xs font-semibold tap-active">Uložit klíč</button>
-            <button type="button" id="deleteApiKeyBtn" class="px-3.5 py-2 rounded-xl border border-borderwarm hover:bg-red-50 hover:text-red-600 text-xs font-semibold tap-active">Smazat</button>
+            <button type="button" id="saveApiKeyBtn" class="flex-1 py-2 rounded-xl bg-caramel hover:bg-caramel-dark text-white text-xs font-semibold tap-active">Uložit nastavení AI</button>
+            <button type="button" id="deleteApiKeyBtn" class="px-3.5 py-2 rounded-xl border border-borderwarm hover:bg-red-50 hover:text-red-600 text-xs font-semibold tap-active">Smazat klíč</button>
           </div>
           <p class="text-[11px] text-espresso-muted leading-relaxed">
-            Bez klíče funguje 100 % aplikace včetně tlačítka <strong>Zkopírovat pro chat</strong>. Klíč potřebuješ jen pro přímý chat s AI Baristou po nahrání na vlastní web (zdarma na <span class="underline">aistudio.google.com/apikey</span>).
+            Přijímá nové auth klíče (<code>AQ.…</code>) i starší (<code>AIza…</code>). Bez klíče funguje 100 % aplikace včetně tlačítka <strong>Zkopírovat pro chat</strong>. Klíč získáš zdarma na <span class="underline">aistudio.google.com/apikey</span>.
           </p>
         </div>
 
@@ -717,6 +721,8 @@
     // ==================== 2. CONSTANTS & PRE-FILLED REAL USER DATA ====================
     const STORAGE_KEY = 'kavovy_denik_pwa_v1';
     const API_KEY_STORAGE = 'kavovy_denik_gemini_key';
+    const API_MODEL_STORAGE = 'kavovy_denik_gemini_model';
+    const DEFAULT_AI_MODEL = 'gemini-4-hydrogen';
 
     const DEFAULT_GEAR = {
       grinder: 'Timemore C3S PRO (1 celá otáčka = 12 kliků)',
@@ -1120,6 +1126,10 @@
 
     function getUserApiKey() {
       try { return (localStorage.getItem(API_KEY_STORAGE) || '').trim(); } catch { return ''; }
+    }
+
+    function getUserAiModel() {
+      try { return (localStorage.getItem(API_MODEL_STORAGE) || '').trim() || DEFAULT_AI_MODEL; } catch { return DEFAULT_AI_MODEL; }
     }
 
     // ==================== 4. HELPERS ====================
@@ -2164,7 +2174,9 @@
     // ==================== 8. AI BARISTA & SETTINGS ====================
     function refreshApiKeySettingsUI() {
       const key = getUserApiKey();
+      const model = getUserAiModel();
       document.getElementById('apiKeyInput').value = key;
+      document.getElementById('aiModelInput').value = model;
       const badge = document.getElementById('apiKeyStatusBadge');
       if (key) {
         badge.textContent = 'Aktivní vlastní klíč';
@@ -2181,67 +2193,60 @@
     });
     document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
       const val = document.getElementById('apiKeyInput').value.trim();
+      const modelVal = document.getElementById('aiModelInput').value.trim() || DEFAULT_AI_MODEL;
       localStorage.setItem(API_KEY_STORAGE, val);
+      localStorage.setItem(API_MODEL_STORAGE, modelVal);
       refreshApiKeySettingsUI();
-      showToast(val ? 'API klíč uložen' : 'API klíč vymazán');
+      showToast(val ? `Uloženo (${modelVal})` : 'API klíč vymazán');
     });
     document.getElementById('deleteApiKeyBtn').addEventListener('click', () => {
       localStorage.removeItem(API_KEY_STORAGE);
       refreshApiKeySettingsUI();
       showToast('API klíč smazán');
     });
+    function extractInteractionText(data) {
+      if (!data || typeof data !== 'object') return null;
 
-    function buildContext(coffeeId) {
-      const g = state.gear;
-      let txt = `VÝBAVA A ZÁSADY:\n- Mlýnek: ${g.grinder}\n- Rozsahy: ${(g.grindRanges || []).join(' | ')}\n- Příslušenství: ${g.accessories}\n- Preference: ${g.preferences}\n- Zásady: ${(g.principles || []).join(' ')}\n`;
-      const c = state.coffees.find(x => x.id === coffeeId);
-      if (c) {
-        const st = getCoffeeStats(c.id);
-        const age = daysBetween(c.roastDate);
-        txt += `\nKÁVA:\n- ${c.name} (${c.roastery || ''}) | ${c.process || ''} | Původ: ${c.origin || '—'}${age !== null ? ` | ${age} dní od pražení` : ''}\n- Profil: ${c.notes || '—'}\n- Poznámka: ${c.comment || '—'}\n`;
-        if (st.list.length) {
-          txt += `Poslední pokusy:\n`;
-          st.list.slice(0, 5).forEach((b, i) => {
-            txt += `${i + 1}) ${b.method}: ${formatClicks(b.clicks)}, ${b.dose}g/${b.yield}g (${calcRatio(b.dose, b.yield)}), ${b.temp ? b.temp + '°C, ' : ''}${b.time ? 'čas ' + b.time + ', ' : ''}hodnocení ${b.rating}/10 – "${b.notes || ''}"\n`;
-          });
+      // 1) data.outputs (pole objektů z Interactions API)
+      if (Array.isArray(data.outputs) && data.outputs.length) {
+        const textBlocks = data.outputs.filter(o => o && o.type === 'text' && typeof o.text === 'string' && o.text.trim());
+        if (textBlocks.length) {
+          return textBlocks.map(o => o.text.trim()).join('\n\n');
         }
+        const extracted = [];
+        for (const item of data.outputs) {
+          if (!item || item.type === 'thought' || item.type === 'thinking' || item.type === 'reasoning') continue;
+          if (typeof item.text === 'string' && item.text.trim()) {
+            extracted.push(item.text.trim());
+          } else if (Array.isArray(item.content?.parts)) {
+            const pText = item.content.parts.map(p => (typeof p?.text === 'string' ? p.text : '')).filter(Boolean).join('');
+            if (pText.trim()) extracted.push(pText.trim());
+          }
+        }
+        if (extracted.length) return extracted.join('\n\n');
       }
-      return txt;
-    }
 
-    function copyCoffeePrompt(coffeeId) {
-      copyTextToClipboard(`Ahoj, tady jsou moje parametry a pokusy s kávou. Co upravit na příště?\n\n${buildContext(coffeeId)}`);
-    }
+      // 2) data.output (řetězec nebo objekt s .text)
+      if (typeof data.output === 'string' && data.output.trim()) return data.output.trim();
+      if (data.output && typeof data.output.text === 'string' && data.output.text.trim()) return data.output.text.trim();
 
-    function openAiBarista(coffeeId) {
-      state.aiCoffeeId = coffeeId;
-      state.aiHistory = [];
-      const c = state.coffees.find(x => x.id === coffeeId);
-      document.getElementById('aiCoffeeSubtitle').textContent = c ? `${c.name} • ${c.roastery || ''}` : 'Obecná konzultace';
-      document.getElementById('aiMessages').innerHTML = `
-        <div class="bg-white border border-borderwarm rounded-2xl rounded-tl-sm p-3.5 text-sm max-w-[90%]">
-          Ahoj! Znám tvůj <strong>Timemore C3S PRO</strong> i historii kávy <strong>${esc(c?.name || '')}</strong>. Co dnes doladíme?
-        </div>
-      `;
-      openModal('aiModal');
-    }
+      // 3) Klasický Gemini generateContent fallback
+      const candParts = data.candidates?.[0]?.content?.parts;
+      if (Array.isArray(candParts)) {
+        const cText = candParts.map(p => (typeof p?.text === 'string' ? p.text : '')).filter(Boolean).join('');
+        if (cText.trim()) return cText.trim();
+      }
 
-    function appendAiMsg(role, text, isHtml = false) {
-      const box = document.getElementById('aiMessages');
-      const div = document.createElement('div');
-      div.className = role === 'user'
-        ? 'ml-auto bg-caramel text-white rounded-2xl rounded-tr-sm p-3.5 text-sm max-w-[85%] whitespace-pre-wrap'
-        : 'bg-white border border-borderwarm rounded-2xl rounded-tl-sm p-3.5 text-sm text-espresso max-w-[92%] whitespace-pre-wrap leading-relaxed';
-      if (isHtml) div.innerHTML = text;
-      else div.textContent = text;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-      return div;
+      // 4) Přímý data.text
+      if (typeof data.text === 'string' && data.text.trim()) return data.text.trim();
+
+      return null;
     }
 
     async function sendAiMessage(userText) {
       if (!userText.trim() || state.aiLoading) return;
       const apiKey = getUserApiKey();
+      const selectedModel = getUserAiModel();
       appendAiMsg('user', userText);
 
       if (!apiKey) {
@@ -2259,28 +2264,63 @@
 
       state.aiLoading = true;
       document.getElementById('aiSendBtn').disabled = true;
-      state.aiHistory.push({ role: 'user', parts: [{ text: userText }] });
       const loading = appendAiMsg('model', 'Přemýšlím nad extrakcí…');
       loading.classList.add('italic', 'text-espresso-muted');
 
+      const historyText = state.aiHistory.length
+        ? '\nDOSAVADNÍ KONVERZACE:\n' + state.aiHistory.map(m => `${m.role === 'user' ? 'Uživatel' : 'Barista'}: ${m.text}`).join('\n') + '\n'
+        : '';
+
+      const fullPromptText =
+        `Jsi přátelský český specialista na výběrovou kávu (barista). Odpovídej stručně, konkrétně a prakticky v češtině. ` +
+        `Znáš uživatelův mlýnek Timemore C3S PRO (1 celá otáčka = 12 kliků), takže kliky vždy uváděj i v přepočtu na otáčky, a respektuj jeho preference i technické zásady.\n\n` +
+        `${buildContext(state.aiCoffeeId)}${historyText}\n` +
+        `AKTUÁLNÍ DOTAZ UŽIVATELE:\n${userText}`;
+
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey.trim()
+          },
           body: JSON.stringify({
-            contents: state.aiHistory,
-            systemInstruction: { parts: [{ text: `Jsi přátelský český specialty coffee barista. Odpovídej stručně a prakticky v češtině. Kliky uváděj pro Timemore C3S PRO i s otáčkami (12 kliků = 1 ot.).\n\n${buildContext(state.aiCoffeeId)}` }] }
+            model: selectedModel || DEFAULT_AI_MODEL,
+            input: fullPromptText
           })
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        if (!res.ok) {
+          let errMsg = res.statusText || 'Neznámá chyba';
+          try {
+            const errData = await res.json();
+            errMsg = errData?.error?.message || errData?.message || JSON.stringify(errData).slice(0, 260);
+          } catch {
+            try {
+              const rawTxt = await res.text();
+              if (rawTxt) errMsg = rawTxt.slice(0, 260);
+            } catch {}
+          }
+          loading.classList.remove('italic', 'text-espresso-muted');
+          loading.textContent = `Chyba ${res.status}: ${errMsg}`;
+          return;
+        }
+
         const data = await res.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Nepodařilo se vygenerovat odpověď.';
+        const reply = extractInteractionText(data);
         loading.classList.remove('italic', 'text-espresso-muted');
-        loading.textContent = reply;
-        state.aiHistory.push({ role: 'model', parts: [{ text: reply }] });
-      } catch (e) {
-        loading.classList.remove('italic');
-        loading.textContent = 'Nepodařilo se spojit s Gemini API. Zkontroluj API klíč v Nastavení nebo použij tlačítko Zkopírovat pro chat.';
+
+        if (reply) {
+          loading.textContent = reply;
+          state.aiHistory.push({ role: 'user', text: userText });
+          state.aiHistory.push({ role: 'model', text: reply });
+        } else {
+          const preview = JSON.stringify(data).slice(0, 320);
+          loading.textContent = `Odpověď z API se nepodařilo přečíst. Ukázka odpovědi:\n${preview}`;
+        }
+      } catch (err) {
+        loading.classList.remove('italic', 'text-espresso-muted');
+        loading.textContent = `Chyba sítě / CORS: ${err?.message || err}. Zkus to znovu, nebo použij tlačítko „Zkopírovat pro chat“.`;
       } finally {
         state.aiLoading = false;
         document.getElementById('aiSendBtn').disabled = false;
