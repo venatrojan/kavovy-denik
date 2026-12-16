@@ -57,7 +57,7 @@ Celé UI je česky.
 - Segmentové přepínače: `data-seg` + `--n`/`--i`, pilulka klouže (`initSegBars()` v `render()`).
 - `prefers-reduced-motion`: bez posunů a zmenšování, prolnutí barev zůstávají.
 - Fitts: dotykové plochy min. 48 px, hlavní akce dlouhých formulářů v `.sticky-action` dole.
-- Hick/Miller: méně častá pole schovat (např. „Další nastavení“ ve formuláři pokusu), nabídky po skupinách do ~7.
+- Hick/Miller: nabídky po skupinách do ~7; dlouhé výběry jako rozbalovací menu (recept ve formuláři pokusu). Formulář pokusu jde v pořadí přípravy: káva, metoda, recept, parametry, stopky, hodnocení.
 - Postel: vstupy tolerantní (čas `2:30`/`2.30`/`2m30s`/`150`, kroky receptu i bez `|`).
 - Jakob: v appce z plochy přejetí od levého okraje = zpět (stačí i rychlý švih, za půlkou odpor).
 - Frekvence: recepty řazené podle použití (`uses`), nejčastější akce nahoře/na dosah.

@@ -36,7 +36,6 @@ const state = {
   baristaLoading: false,
   confirmCb: null,
   compare: { a: '', b: '' },
-  brewMoreOpen: false,
   justAddedBrewId: '',
   quick: null,
   statsPeriod: 'year'
