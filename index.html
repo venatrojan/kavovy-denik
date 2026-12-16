@@ -755,6 +755,60 @@
       text-overflow: ellipsis;
     }
 
+    /* Informace vedle sebe bez teček: oddělené mezerou */
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 16px;
+      row-gap: 4px;
+    }
+
+    /* Mřížka dlaždic s parametry */
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      padding: 8px 12px;
+      border-radius: var(--r);
+      background-color: rgba(45, 31, 11, 0.12);
+    }
+    .card-dark .tile { background-color: rgba(162, 144, 207, 0.14); }
+    .tile-label {
+      font-family: var(--font-ui);
+      font-size: var(--fs-body);
+      line-height: 24px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tile-value {
+      font-family: var(--font-mono);
+      font-size: var(--fs-title);
+      line-height: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .t-mono-title {
+      font-family: var(--font-mono);
+      font-size: var(--fs-title);
+      line-height: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stepper-btn-sm { width: 44px; height: 44px; }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -795,9 +849,9 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
         <span>Přehled</span>
       </button>
-      <button type="button" class="nav-btn" data-root="equipment">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>
-        <span>Výbava</span>
+      <button type="button" class="nav-btn" data-root="barista">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Barista</span>
       </button>
     </div>
   </nav>
@@ -1381,13 +1435,13 @@
       recipes: [],
       settings: {
         geminiApiKey: '',
-        geminiModel: DEFAULT_MODEL
+        geminiModel: DEFAULT_MODEL,
+        currentClicks: null // kde je teď nastavený mlýnek
       },
       migrations: {
         early_coffees_v1: false
       },
       coffeeTab: 'active',
-      converterClicks: 20,
       user: null,
       cloudStatus: 'offline', // offline | syncing | synced | error
       cloudError: '',
@@ -1404,13 +1458,12 @@
       brewTimerStart: 0,
       brewDraft: null,
       brewDraftInitial: '',
-      baristaMessages: [],
-      baristaByCoffee: {},
+      baristaMessages: [], // jeden společný chat, po otevření appky prázdný
       baristaLoading: false,
       confirmCb: null
     };
 
-    const ROOT_VIEWS = ['coffees', 'recipes', 'stats', 'equipment'];
+    const ROOT_VIEWS = ['coffees', 'recipes', 'stats', 'barista'];
     let navStack = [{ view: 'coffees', params: {}, scrollY: 0, subTab: 'active' }];
 
     function currentRoute() {
@@ -1650,7 +1703,8 @@
         state.recipes = Array.isArray(parsed.recipes) && parsed.recipes.length ? parsed.recipes : clone(DEFAULT_RECIPES);
         state.settings = {
           geminiApiKey: String(parsed.settings?.geminiApiKey || parsed.settings?.apiKey || '').trim(),
-          geminiModel: String(parsed.settings?.geminiModel || parsed.settings?.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL
+          geminiModel: String(parsed.settings?.geminiModel || parsed.settings?.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL,
+          currentClicks: Number.isFinite(Number(parsed.settings?.currentClicks)) && parsed.settings?.currentClicks !== null ? Number(parsed.settings.currentClicks) : null
         };
         state.migrations = parsed.migrations && typeof parsed.migrations === 'object' ? parsed.migrations : {};
       } else {
@@ -1659,7 +1713,8 @@
         state.recipes = rescued.recipes ? rescued.recipes : clone(DEFAULT_RECIPES);
         state.settings = {
           geminiApiKey: rescued.apiKey || '',
-          geminiModel: rescued.model || DEFAULT_MODEL
+          geminiModel: rescued.model || DEFAULT_MODEL,
+          currentClicks: null
         };
         state.migrations = {};
       }
@@ -1689,7 +1744,8 @@
           geminiApiKey: state.settings.geminiApiKey || '',
           geminiModel: state.settings.geminiModel || DEFAULT_MODEL,
           apiKey: state.settings.geminiApiKey || '',
-          model: state.settings.geminiModel || DEFAULT_MODEL
+          model: state.settings.geminiModel || DEFAULT_MODEL,
+          currentClicks: state.settings.currentClicks ?? null
         },
         migrations: state.migrations || { early_coffees_v1: true },
         deviceId: DEVICE_ID,
@@ -1787,6 +1843,9 @@
               const md = data.settings.geminiModel || data.settings.model || DEFAULT_MODEL;
               if (ak) state.settings.geminiApiKey = String(ak).trim();
               state.settings.geminiModel = String(md).trim() || DEFAULT_MODEL;
+              if (data.settings.currentClicks !== undefined && data.settings.currentClicks !== null) {
+                state.settings.currentClicks = Number(data.settings.currentClicks);
+              }
             }
             state.migrations = data.migrations && typeof data.migrations === 'object' ? data.migrations : {};
             migrated = runNondestructiveMigration(false);
@@ -1825,7 +1884,7 @@
       const rem = n % 12;
       if (rev === 0) return n + ' kl.';
       if (rem === 0) return rev + ' ot.';
-      return rev + ' ot + ' + rem;
+      return rev + ' ot. + ' + rem;
     }
 
     function calcRatio(dose, water) {
@@ -1833,7 +1892,7 @@
       const w = parseFloat(water);
       if (!d || !w || d <= 0) return '1 : 0';
       const r = w / d;
-      return '1 : ' + (r >= 10 ? r.toFixed(1) : r.toFixed(2));
+      return '1 : ' + (r >= 10 ? r.toFixed(1) : r.toFixed(2)).replace('.', ',');
     }
 
     function calcCaffeine(dose) {
@@ -1878,6 +1937,71 @@
       const brews = coffee.brews || [];
       if (!brews.length) return null;
       return Math.max(...brews.map(b => Number(b.rating) || 0));
+    }
+
+    // Desetinná čárka všude
+    function fmtNum(n, digits) {
+      const x = Number(n);
+      if (!Number.isFinite(x)) return '—';
+      return x.toFixed(digits === undefined ? 1 : digits).replace('.', ',');
+    }
+    function fmtG(n) {
+      const x = Math.round((Number(n) || 0) * 10) / 10;
+      return String(x).replace('.', ',');
+    }
+    function fmtShortTime(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    }
+    function relDay(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      const a = new Date(); a.setHours(0, 0, 0, 0);
+      const b = new Date(d); b.setHours(0, 0, 0, 0);
+      const diff = Math.round((a - b) / 86400000);
+      if (diff === 0) return 'dnes';
+      if (diff === 1) return 'včera';
+      return d.getDate() + '. ' + (d.getMonth() + 1) + '.';
+    }
+    function metaRow(items, cls) {
+      const list = (items || []).filter(x => x !== null && x !== undefined && x !== '');
+      if (!list.length) return '';
+      return `<div class="meta-row ${cls || 't-body'}">${list.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
+    }
+    function tilesHtml(items) {
+      return `<div class="tiles">${items.map(([label, value]) => `
+        <div class="tile"><span class="tile-label">${esc(label)}</span><span class="tile-value">${esc(value)}</span></div>
+      `).join('')}</div>`;
+    }
+    function brewTiles(b) {
+      return tilesHtml([
+        ['Kliky', String(b.clicks)],
+        ['Káva', fmtG(b.dose) + ' g'],
+        [b.method === 'Espresso' ? 'Výstup' : 'Voda', fmtG(b.water) + ' g'],
+        ['Teplota', b.temp + ' °C'],
+        ['Čas', b.timeSec ? (b.method === 'Espresso' ? b.timeSec + ' s' : fmtShortTime(b.timeSec)) : '—'],
+        ['Známka', fmtNum(b.rating)]
+      ]);
+    }
+
+    // Aktuální nastavení mlýnku: ručně, jinak kliky z posledního pokusu
+    function getCurrentClicks() {
+      const v = state.settings.currentClicks;
+      if (v !== null && v !== undefined && Number.isFinite(Number(v))) return Number(v);
+      let last = null;
+      state.coffees.forEach(c => (c.brews || []).forEach(b => {
+        if (!last || String(b.createdAt || '') > String(last.createdAt || '')) last = b;
+      }));
+      return last ? Number(last.clicks) || 20 : 20;
+    }
+    let clicksSyncTimer = null;
+    function setCurrentClicks(n) {
+      state.settings.currentClicks = Math.max(0, Math.min(60, Math.round(Number(n) || 0)));
+      persistLocal();
+      // do cloudu až po chvíli, ať se při klikání na +/- neposílá každý krok
+      clearTimeout(clicksSyncTimer);
+      clicksSyncTimer = setTimeout(() => { if (state.user) pushToCloud(); }, 800);
     }
 
     function sortedBrews(coffee) {
@@ -1975,7 +2099,7 @@
     // ==================== 7. RENDER ROUTER ====================
     function render() {
       const route = currentRoute();
-      const isRoot = ROOT_VIEWS.includes(route.view);
+      const isRoot = ROOT_VIEWS.includes(route.view) && navStack.length === 1;
 
       document.getElementById('backBtn').classList.toggle('hidden', isRoot);
       document.getElementById('settingsBtn').classList.toggle('hidden', route.view === 'settings');
@@ -1995,8 +2119,7 @@
         recipeDetail: 'Stopky a postup',
         recipeForm: route.params?.recipeId ? 'Upravit recept' : 'Nový recept',
         stats: 'Přehled',
-        equipment: 'Výbava',
-        barista: 'AI Barista',
+        barista: route.params?.coffeeId ? 'Barista' : 'Barista',
         settings: 'Nastavení'
       };
       document.getElementById('headerTitle').textContent = titles[route.view] || 'Kávový Deník';
@@ -2011,7 +2134,6 @@
         case 'recipeDetail': root.innerHTML = renderRecipeDetailView(route.params.recipeId); bindRecipeDetailView(route.params.recipeId); break;
         case 'recipeForm':   root.innerHTML = renderRecipeFormView(route.params.recipeId); bindRecipeFormView(route.params.recipeId); break;
         case 'stats':        root.innerHTML = renderStatsView(); bindStatsView(); break;
-        case 'equipment':    root.innerHTML = renderEquipmentView(); bindEquipmentView(); break;
         case 'barista':      root.innerHTML = renderBaristaView(route.params.coffeeId); bindBaristaView(route.params.coffeeId); break;
         case 'settings':     root.innerHTML = renderSettingsView(); bindSettingsView(); break;
         default:             switchRoot('coffees');
@@ -2029,47 +2151,54 @@
         archived: state.coffees.filter(c => c.status === 'archived').length
       };
 
-      const cur = currentCoffee();
-      const best = cur ? bestBrew(cur) : null;
+      // Poslední pokus napříč všemi kávami
+      let last = null, lastCoffee = null;
+      state.coffees.forEach(c => (c.brews || []).forEach(br => {
+        if (!last || String(br.createdAt || '') > String(last.createdAt || '')) { last = br; lastCoffee = c; }
+      }));
+
       let hero;
-      if (cur && best) {
-        const cups = cupsLeft(cur);
-        const parts = [best.dose + ' g / ' + best.water + ' g', best.temp + ' °C'];
-        if (best.timeSec) parts.push(formatTime(best.timeSec));
+      if (last && lastCoffee) {
+        const rem = Math.max(0, Number(lastCoffee.weightRemaining) || 0);
+        const cups = cupsLeft(lastCoffee);
         hero = `
           <section class="card stack-12">
             <div class="row-between">
-              <span class="t-body t-bold">Nameleš dnes</span>
-              <span class="badge">${best.favorite ? 'Vítězný' : 'Nejlepší'} · ${Number(best.rating).toFixed(1)}</span>
+              <span class="t-body t-bold">Naposledy namleto ${esc(relDay(last.createdAt))}</span>
+              <span class="badge">${esc(last.method)}</span>
             </div>
-            <div class="t-hero">${best.clicks} kl.</div>
-            <p class="t-mono t-bold">${esc(best.method)} · ${esc(parts.join(' · '))}</p>
-            <h2 class="t-title truncate">${esc(cur.name)}</h2>
-            <p class="t-body">Zbývá ${Math.max(0, Number(cur.weightRemaining) || 0)} g · ještě ~${cups} ${czPlural(cups, 'šálek', 'šálky', 'šálků')}</p>
-            <button id="homeRepeatBestBtn" type="button" class="btn btn-primary btn-full">Uvařit znovu</button>
+            <h2 class="t-hero-ui">${esc(lastCoffee.name)}</h2>
+            ${metaRow([lastCoffee.roastery, lastCoffee.status === 'archived' ? 'v archivu' : 'zbývá ' + fmtG(rem) + ' g, ~' + cups + ' ' + czPlural(cups, 'šálek', 'šálky', 'šálků')])}
+            ${brewTiles(last)}
+            <button id="homeRepeatBtn" type="button" class="btn btn-primary btn-full">Uvařit znovu</button>
             <button id="homeNewBrewBtn" type="button" class="btn btn-sec-on-light btn-full">Nový pokus</button>
-          </section>`;
-      } else if (cur) {
-        hero = `
-          <section class="card stack-12">
-            <span class="t-body t-bold">Na mlýnku, zatím bez pokusu</span>
-            <div class="t-hero">${Math.max(0, Number(cur.weightRemaining) || 0)} g</div>
-            <h2 class="t-title truncate">${esc(cur.name)}</h2>
-            <button id="homeNewBrewBtn" type="button" class="btn btn-primary btn-full">První pokus</button>
           </section>`;
       } else {
         hero = `
           <section class="card stack-12">
-            <span class="t-body t-bold">Na mlýnku nic není</span>
-            <div class="t-hero">${counts.resting} ${czPlural(counts.resting, 'káva', 'kávy', 'káv')}</div>
-            <p class="t-body">odpočívá. Otevři balíček nebo přidej novou kávu.</p>
-            <button id="homeAddCoffeeHeroBtn" type="button" class="btn btn-primary btn-full">Přidat kávu</button>
+            <span class="t-body t-bold">Zatím žádný pokus</span>
+            <h2 class="t-hero-ui">Začni první kávou</h2>
+            <button id="homeNewBrewBtn" type="button" class="btn btn-primary btn-full">Nový pokus</button>
           </section>`;
       }
+
+      const clicks = getCurrentClicks();
+      const grinderCard = `
+        <section class="card-dark row-between">
+          <div class="stack-4" style="min-width:0;">
+            <span class="t-body">Mlýnek je teď na</span>
+            <span id="homeClicksVal" class="t-mono-title t-crisp">${clicks} kliků</span>
+          </div>
+          <div class="row gap-8">
+            <button id="homeClicksMinus" type="button" class="stepper-btn" aria-label="Uber klik">-</button>
+            <button id="homeClicksPlus" type="button" class="stepper-btn" aria-label="Přidej klik">+</button>
+          </div>
+        </section>`;
 
       return `
         <div class="stack-20">
           ${hero}
+          ${grinderCard}
 
           <div class="seg-bar">
             <button type="button" class="seg-btn ${state.coffeeTab === 'active' ? 'active' : ''}" data-ctab="active">Mlýnek ${counts.active}</button>
@@ -2088,16 +2217,14 @@
               const age = daysSince(c.roastDate);
               let keyVal, meta;
               if (c.status === 'archived') {
-                keyVal = bestR !== null ? bestR.toFixed(1) : '—';
-                meta = [c.roastery, c.process, (c.brews || []).length + ' pokusů'];
+                keyVal = bestR !== null ? fmtNum(bestR) : '—';
+                meta = [c.roastery, c.process, (c.brews || []).length + ' ' + czPlural((c.brews || []).length, 'pokus', 'pokusy', 'pokusů')];
               } else if (c.status === 'resting') {
                 keyVal = age !== null ? age + ' d' : '—';
                 meta = [c.roastery, restInfo(c)];
               } else {
-                const bb = bestBrew(c);
-                keyVal = rem + ' g';
-                meta = [c.roastery, bb ? bb.clicks + ' kl. · ' + Number(bb.rating).toFixed(1) : 'bez pokusu'];
-                if (age !== null) meta.push(age + ' dní');
+                keyVal = fmtG(rem) + ' g';
+                meta = [c.roastery, bestR !== null ? 'nejlepší ' + fmtNum(bestR) : 'bez pokusu', age !== null ? age + ' dní od pražení' : ''];
               }
 
               return `
@@ -2106,7 +2233,7 @@
                     <h3 class="t-title truncate" style="min-width:0;">${esc(c.name)}</h3>
                     <span class="t-title" style="font-family:var(--font-mono);flex-shrink:0;">${esc(keyVal)}</span>
                   </div>
-                  <p class="t-body truncate">${esc(meta.filter(Boolean).join(' · '))}</p>
+                  ${metaRow(meta)}
                   ${c.status === 'active' ? `
                     <div class="progress-track">
                       <div class="progress-fill" style="width:${pct}%"></div>
@@ -2151,15 +2278,26 @@
         card.addEventListener('click', () => pushRoute('coffeeDetail', { coffeeId: card.dataset.coffeeId }));
       });
 
-      const cur = currentCoffee();
-      document.getElementById('homeRepeatBestBtn')?.addEventListener('click', () => {
-        const b = cur ? bestBrew(cur) : null;
-        if (b) pushRoute('brewForm', { coffeeId: cur.id, duplicateFrom: b });
+      let last = null, lastCoffee = null;
+      state.coffees.forEach(c => (c.brews || []).forEach(br => {
+        if (!last || String(br.createdAt || '') > String(last.createdAt || '')) { last = br; lastCoffee = c; }
+      }));
+      document.getElementById('homeRepeatBtn')?.addEventListener('click', () => {
+        if (last) pushRoute('brewForm', { coffeeId: lastCoffee.id, duplicateFrom: last });
       });
 
       document.getElementById('homeNewBrewBtn')?.addEventListener('click', () => {
+        const cur = (lastCoffee && lastCoffee.status === 'active') ? lastCoffee : currentCoffee();
         pushRoute('brewForm', { coffeeId: cur ? cur.id : (state.coffees[0]?.id || '') });
       });
+
+      const bumpClicks = delta => {
+        setCurrentClicks(getCurrentClicks() + delta);
+        const el = document.getElementById('homeClicksVal');
+        if (el) el.textContent = getCurrentClicks() + ' kliků';
+      };
+      document.getElementById('homeClicksMinus')?.addEventListener('click', () => bumpClicks(-1));
+      document.getElementById('homeClicksPlus')?.addEventListener('click', () => bumpClicks(1));
 
       document.getElementById('homeAddCoffeeBtn')?.addEventListener('click', () => pushRoute('coffeeForm', {}));
       document.getElementById('homeAddCoffeeHeroBtn')?.addEventListener('click', () => pushRoute('coffeeForm', {}));
@@ -2181,23 +2319,27 @@
       if (c.variety) metaParts.push(c.variety);
       if (age !== null) metaParts.push(age + ' dní od pražení');
       if (c.price) metaParts.push(c.price + ' Kč');
+      metaParts.splice(0, metaParts.length, ...metaParts.filter(Boolean));
 
       return `
         <div class="stack-20">
           <!-- Hero Card: 36px remaining grams, 1 badge, 1 main CTA -->
           <section class="card stack-12">
             <div class="row-between">
-              <span class="t-body t-bold">Zbývá z ${weight} g${best !== null ? ' · Max ' + best.toFixed(1) + '/10' : ''}</span>
+              <span class="t-body t-bold">Zbývá z ${weight} g</span>
               <span class="badge">${statusText}</span>
             </div>
-            <div class="t-hero">${rem} g</div>
+            <div class="t-hero">${fmtG(rem)} g</div>
             <div class="progress-track">
               <div class="progress-fill" style="width:${pct}%"></div>
             </div>
             ${c.status === 'resting' && restInfo(c) ? `<p class="t-body t-bold">${esc(restInfo(c))}</p>` : ''}
-            ${c.status === 'active' ? `<p class="t-body t-bold">~${cupsLeft(c)} ${czPlural(cupsLeft(c), 'šálek', 'šálky', 'šálků')}</p>` : ''}
+            ${metaRow([
+              c.status === 'active' ? '~' + cupsLeft(c) + ' ' + czPlural(cupsLeft(c), 'šálek', 'šálky', 'šálků') : '',
+              best !== null ? 'nejlepší ' + fmtNum(best) + ' / 10' : ''
+            ], 't-body t-bold')}
             <h2 class="t-title">${esc(c.name)}</h2>
-            <p class="t-body">${esc(metaParts.filter(Boolean).join(' · '))}</p>
+            ${metaRow(metaParts)}
             ${c.notes ? `<p class="t-body">${esc(c.notes)}</p>` : ''}
 
             ${c.status === 'resting' ? `
@@ -2213,7 +2355,7 @@
               ? `<button id="repeatLastBtn" type="button" class="btn btn-sec-on-dark">Zopakovat poslední</button>`
               : `<button id="detailNewBrewSecBtn" type="button" class="btn btn-sec-on-dark">Zapsat pokus</button>`
             }
-            <button id="openBaristaBtn" type="button" class="btn btn-sec-on-dark">AI Barista</button>
+            <button id="openBaristaBtn" type="button" class="btn btn-sec-on-dark">Zeptat se baristy</button>
           </div>
           <div class="grid-2">
             <button id="copyPromptBtn" type="button" class="btn btn-sec-on-dark">Zkopírovat pro chat</button>
@@ -2227,18 +2369,16 @@
               <div class="card-dark t-body">Zatím žádný zapsaný pokus.</div>
             ` : brews.map(b => {
               const bal = BALANCE_MAP[String(b.balance ?? 0)]?.label || 'Vyvážené';
-              const parts = [b.method, b.dose + '/' + b.water + ' g', b.clicks + ' kl.', b.temp + ' °C'];
-              if (b.timeSec) parts.push(formatTime(b.timeSec));
               return `
-                <article class="card stack-8">
+                <article class="card stack-12">
                   <div class="row-between">
-                    <h4 class="t-title">${Number(b.rating).toFixed(1)} / 10${b.favorite ? ' · Vítězný' : ''}</h4>
-                    <span class="t-body t-bold">${esc(formatDate(b.createdAt))}</span>
+                    <h4 class="t-title">${esc(b.method)}${b.favorite ? ' vítězný' : ''}</h4>
+                    <span class="t-body t-bold">${esc(relDay(b.createdAt))}</span>
                   </div>
+                  ${brewTiles(b)}
                   <p class="t-body t-bold">${esc(bal)}</p>
-                  <p class="t-mono t-bold">${esc(parts.join(' · '))}</p>
                   ${b.note ? `<p class="t-body">${esc(b.note)}</p>` : ''}
-                  ${b.tags && b.tags.length ? `<p class="t-body t-bold">${esc(b.tags.join(' · '))}</p>` : ''}
+                  ${b.tags && b.tags.length ? metaRow(b.tags, 't-body t-bold') : ''}
                   <div class="row gap-8" style="padding-top:4px;">
                     <button type="button" class="btn btn-link-on-light" data-edit-brew="${esc(b.id)}">Upravit</button>
                     <button type="button" class="btn btn-link-on-light" data-dup-brew="${esc(b.id)}">Zopakovat</button>
@@ -2278,13 +2418,6 @@
       });
 
       document.getElementById('openBaristaBtn')?.addEventListener('click', () => {
-        // Konverzace se pamatuje pro každou kávu zvlášť (do zavření appky)
-        if (!state.baristaByCoffee[c.id]) {
-          state.baristaByCoffee[c.id] = [
-            { role: 'model', text: 'Ahoj, znám tvůj Timemore C3S PRO (12 kliků = 1 otáčka), Hario V60-02 i historii kávy ' + c.name + '. Co chceš doladit?' }
-          ];
-        }
-        state.baristaMessages = state.baristaByCoffee[c.id];
         pushRoute('barista', { coffeeId: c.id });
       });
 
@@ -2434,6 +2567,13 @@
       };
     }
 
+    function clicksHint(target) {
+      const now = getCurrentClicks();
+      const diff = (Number(target) || 0) - now;
+      if (diff === 0) return 'Mlýnek už je na ' + now + ', nic neměň';
+      return 'Teď máš ' + now + ', otoč o ' + (diff > 0 ? '+' : '−') + Math.abs(diff) + ' ' + czPlural(Math.abs(diff), 'klik', 'kliky', 'kliků') + (diff > 0 ? ' (hrubší)' : ' (jemnější)');
+    }
+
     function renderBrewFormView(params) {
       const routeKey = JSON.stringify(params);
       if (!state.brewDraft || state.brewDraft._routeKey !== routeKey) {
@@ -2456,7 +2596,7 @@
               <span id="bfCaffeine" class="t-body t-bold">${calcCaffeine(d.dose)}</span>
             </div>
             <div id="bfHeroRatio" class="t-hero">${calcRatio(d.dose, d.water)}</div>
-            <div id="bfHeroClicks" class="t-mono t-bold">${d.clicks} kl. = ${formatClicks(d.clicks)}</div>
+            <div id="bfHeroClicks" class="t-mono t-bold">${d.clicks} kliků</div>
           </section>
 
           <!-- NAČÍST NASTAVENÍ Z RECEPTU (directly inside form) -->
@@ -2476,7 +2616,7 @@
             <label class="field-label" for="bfCoffee">Káva</label>
             <select id="bfCoffee" class="select">
               ${['active', 'resting', 'archived'].map(st => state.coffees.filter(c => c.status === st).map(c => `
-                <option value="${esc(c.id)}" ${c.id === d.coffeeId ? 'selected' : ''}>${esc(c.name)} (${esc(c.roastery || '')})${st === 'archived' ? ' · archiv' : ''}</option>
+                <option value="${esc(c.id)}" ${c.id === d.coffeeId ? 'selected' : ''}>${esc(c.name)} (${esc(c.roastery || '')})${st === 'archived' ? ', archiv' : ''}</option>
               `).join('')).join('')}
             </select>
           </div>
@@ -2506,9 +2646,10 @@
           <!-- Timemore C3S PRO Clicks Stepper -->
           <div class="card stack-12">
             <div class="row-between">
-              <span class="field-label-dark">Timemore C3S PRO</span>
+              <span class="field-label-dark">Kliky</span>
               <span id="bfClicksRev" class="t-mono t-bold">${formatClicks(d.clicks)}</span>
             </div>
+            <p id="bfClicksHint" class="t-body t-bold">${clicksHint(d.clicks)}</p>
             <div class="stepper">
               <button id="bfClicksMinus" type="button" class="stepper-btn" aria-label="Uber klik">-</button>
               <input id="bfClicks" type="number" min="1" max="40" class="input-on-light t-mono" style="text-align:center;" value="${d.clicks}">
@@ -2554,16 +2695,20 @@
           <div class="card stack-8">
             <div class="row-between">
               <span class="field-label-dark">Hodnocení</span>
-              <span id="bfRatingVal" class="t-title">${Number(d.rating).toFixed(1)} / 10</span>
+              <span id="bfRatingVal" class="t-title">${fmtNum(d.rating)} / 10</span>
             </div>
-            <input id="bfRating" type="range" min="1" max="10" step="0.5" value="${d.rating}">
+            <input id="bfRating" type="range" min="1" max="10" step="0.1" value="${d.rating}">
+            <div class="row-between">
+              <button id="bfRatingMinus" type="button" class="btn btn-link-on-light" aria-label="Snížit o 0,1">−0,1</button>
+              <button id="bfRatingPlus" type="button" class="btn btn-link-on-light" aria-label="Zvýšit o 0,1">+0,1</button>
+            </div>
           </div>
 
           <!-- Balance -2 to +2 with diagnostic -->
           <div class="card stack-8">
             <div class="row-between">
               <span class="field-label-dark">Vyváženost</span>
-              <span id="bfBalanceVal" class="t-body t-bold">${d.balance > 0 ? '+' + d.balance : d.balance} · ${bal.label}</span>
+              <span id="bfBalanceVal" class="t-body t-bold">${bal.label}</span>
             </div>
             <input id="bfBalance" type="range" min="-2" max="2" step="1" value="${d.balance}">
             <p id="bfDiagnostic" class="t-body">${bal.advice}</p>
@@ -2636,7 +2781,9 @@
 
       const updateLive = () => {
         document.getElementById('bfHeroRatio').textContent = calcRatio(d.dose, d.water);
-        document.getElementById('bfHeroClicks').textContent = d.clicks + ' kl. = ' + formatClicks(d.clicks);
+        document.getElementById('bfHeroClicks').textContent = d.clicks + ' kliků';
+        const hint = document.getElementById('bfClicksHint');
+        if (hint) hint.textContent = clicksHint(d.clicks);
         document.getElementById('bfCaffeine').textContent = calcCaffeine(d.dose);
         document.getElementById('bfClicksRev').textContent = formatClicks(d.clicks);
       };
@@ -2661,15 +2808,20 @@
       document.getElementById('bfFav')?.addEventListener('change', e => { d.favorite = e.target.checked; });
       document.getElementById('bfNote')?.addEventListener('input', e => { d.note = e.target.value; });
 
-      document.getElementById('bfRating')?.addEventListener('input', e => {
-        d.rating = parseFloat(e.target.value);
-        document.getElementById('bfRatingVal').textContent = d.rating.toFixed(1) + ' / 10';
-      });
+      const setRating = v => {
+        d.rating = Math.round(Math.max(1, Math.min(10, v)) * 10) / 10;
+        document.getElementById('bfRatingVal').textContent = fmtNum(d.rating) + ' / 10';
+        const r = document.getElementById('bfRating');
+        if (r && Number(r.value) !== d.rating) r.value = d.rating;
+      };
+      document.getElementById('bfRating')?.addEventListener('input', e => setRating(parseFloat(e.target.value)));
+      document.getElementById('bfRatingMinus')?.addEventListener('click', () => setRating(d.rating - 0.1));
+      document.getElementById('bfRatingPlus')?.addEventListener('click', () => setRating(d.rating + 0.1));
 
       document.getElementById('bfBalance')?.addEventListener('input', e => {
         d.balance = parseInt(e.target.value, 10);
         const bal = BALANCE_MAP[String(d.balance)] || BALANCE_MAP['0'];
-        document.getElementById('bfBalanceVal').textContent = (d.balance > 0 ? '+' + d.balance : d.balance) + ' · ' + bal.label;
+        document.getElementById('bfBalanceVal').textContent = bal.label;
         document.getElementById('bfDiagnostic').textContent = bal.advice;
       });
 
@@ -2768,6 +2920,7 @@
           coffee.brews.unshift(record);
           coffee.weightRemaining = Math.max(0, round1(remOf(coffee) - record.dose));
           if (coffee.status === 'resting') coffee.status = 'active';
+          state.settings.currentClicks = record.clicks; // mlýnek zůstal na těchhle klicích
         }
 
         const wasEdit = !!d.brewId;
@@ -2922,7 +3075,7 @@
               <article class="card stack-12">
                 <div class="t-hero">${r.dose} g / ${r.water} g</div>
                 <h2 class="t-title">${esc(r.name)}</h2>
-                <p class="t-mono t-bold">${esc(r.method)} · ${r.clicks} kl. · ${r.temp} °C · ${esc(r.targetTime || '—')}</p>
+                ${metaRow([r.method, r.clicks + ' kliků', r.temp + ' °C', r.targetTime ? 'cíl ' + r.targetTime : ''], 't-body t-bold')}
                 <div class="grid-2">
                   <button type="button" class="btn btn-sec-on-light" data-open-stopwatch="${esc(r.id)}">Stopky</button>
                   <button type="button" class="btn btn-link-on-light" data-use-recipe="${esc(r.id)}">Použít do pokusu</button>
@@ -2972,7 +3125,7 @@
       } else {
         now = cur ? 'Teď: do ' + cur.targetG + ' g' : 'Připrav se';
         info = next ? 'Další nálev za ' + (next.timeSec - sec) + ' s' : 'Nech dotéct, hlídej odkrytí lůžka';
-        if (!running) info = 'Pozastaveno · cíl ' + (r.targetTime || '—');
+        if (!running) info = 'Pozastaveno, cíl ' + (r.targetTime || '—');
       }
       return { steps, curIdx, now, info };
     }
@@ -3009,8 +3162,9 @@
 
           <section class="card-dark stack-8">
             <h2 class="t-title t-crisp">${esc(r.name)}</h2>
-            <p class="t-mono">${r.dose} g / ${r.water} g (${calcRatio(r.dose, r.water)}) · ${r.clicks} kl. · ${r.temp} °C</p>
-            <p class="t-body">${calcCaffeine(r.dose)} · displej nezhasne, nálevy hlásí pípnutí</p>
+            ${tilesHtml([['Káva', fmtG(r.dose) + ' g'], ['Voda', fmtG(r.water) + ' g'], ['Poměr', calcRatio(r.dose, r.water).replace('1 : ', '1:')], ['Kliky', String(r.clicks)], ['Teplota', r.temp + ' °C'], ['Kofein', '~' + Math.round(r.dose * 10) + ' mg']])}
+            <p class="t-body">Displej během stopek nezhasne a nálevy hlásí pípnutí.</p>
+            <p class="t-body t-bold">${esc(clicksHint(r.clicks))}</p>
           </section>
 
           <section class="stack-8">
@@ -3221,7 +3375,7 @@
       const allBrews = [];
       state.coffees.forEach(c => (c.brews || []).forEach(b => allBrews.push({ ...b, coffee: c })));
       const avgRating = allBrews.length
-        ? (allBrews.reduce((s, b) => s + (Number(b.rating) || 0), 0) / allBrews.length).toFixed(1)
+        ? fmtNum(allBrews.reduce((s, b) => s + (Number(b.rating) || 0), 0) / allBrews.length)
         : '—';
 
       const priced = state.coffees.filter(c => Number(c.price) > 0 && Number(c.weightTotal) > 0);
@@ -3239,7 +3393,7 @@
           <section class="card stack-8">
             <span class="t-body t-bold">Průměrné hodnocení (${allBrews.length} pokusů)</span>
             <div class="t-hero">${avgRating} / 10</div>
-            <p class="t-body">${state.coffees.length} káv v deníku${avgCup ? ' · ~' + avgCup + ' Kč za 16g šálek' : ''}</p>
+            ${metaRow([state.coffees.length + ' káv v deníku', avgCup ? '~' + avgCup + ' Kč za 16g šálek' : ''])}
           </section>
 
           <section class="stack-12">
@@ -3248,9 +3402,9 @@
               <article class="card card-click row-between" data-stat-coffee="${esc(item.coffee.id)}">
                 <div class="stack-4" style="min-width:0;">
                   <h3 class="t-title truncate">${idx + 1}. ${esc(item.coffee.name)}</h3>
-                  <p class="t-body truncate">${esc(item.coffee.roastery || '')} · ${item.count} pokusů</p>
+                  ${metaRow([item.coffee.roastery, item.count + ' ' + czPlural(item.count, 'pokus', 'pokusy', 'pokusů')])}
                 </div>
-                <span class="t-mono t-bold" style="flex-shrink:0;">${item.best.toFixed(1)}/10</span>
+                <span class="t-mono-title" style="flex-shrink:0;">${fmtNum(item.best)}</span>
               </article>
             `).join('')}
           </section>
@@ -3262,73 +3416,6 @@
       document.querySelectorAll('[data-stat-coffee]').forEach(el => {
         el.addEventListener('click', () => pushRoute('coffeeDetail', { coffeeId: el.dataset.statCoffee }));
       });
-    }
-
-    // ==================== 16. VIEW: EQUIPMENT ====================
-    function getRangeForClicks(n) {
-      if (n >= 16 && n <= 18) return 'Malá V60 (3–4 nálevy)';
-      if (n === 20) return 'V60 5nálev / Termoska';
-      if (n >= 19 && n <= 21) return 'Termoska (30 g batch)';
-      if (n >= 22 && n <= 24) return 'Cold Brew';
-      if (n < 16) return 'Jemnější mletí (Espresso / Moka)';
-      return 'Hrubé mletí';
-    }
-
-    function renderEquipmentView() {
-      const n = state.converterClicks;
-      return `
-        <div class="stack-20">
-          <!-- Timemore C3S PRO Converter (36px Hero, 1 badge) -->
-          <section class="card stack-12">
-            <div class="row-between">
-              <span class="t-body t-bold">Timemore C3S PRO</span>
-              <span class="badge">${n} kliků</span>
-            </div>
-            <div class="t-hero">${formatClicks(n)}</div>
-            <p class="t-body t-bold">${getRangeForClicks(n)}</p>
-            <div class="stepper">
-              <button id="eqMinus" type="button" class="stepper-btn" aria-label="Uber klik">-</button>
-              <input id="eqInput" type="number" min="1" max="36" class="input-on-light t-mono" style="text-align:center;" value="${n}">
-              <button id="eqPlus" type="button" class="stepper-btn" aria-label="Přidej klik">+</button>
-            </div>
-          </section>
-
-          <section class="card-dark stack-12">
-            <h2 class="t-title t-crisp">Doporučené rozsahy</h2>
-            ${EQUIPMENT_DATA.ranges.map(r => `
-              <div class="row-between">
-                <span class="t-body">${esc(r.label)}</span>
-                <span class="t-mono t-bold t-crisp">${esc(r.value)}</span>
-              </div>
-            `).join('')}
-          </section>
-
-          <section class="card-dark stack-8">
-            <h2 class="t-title t-crisp">Příslušenství</h2>
-            <p class="t-body">${esc(EQUIPMENT_DATA.accessories)}</p>
-          </section>
-
-          <section class="card-dark stack-8">
-            <h2 class="t-title t-crisp">Chuťové preference</h2>
-            <p class="t-body">${esc(EQUIPMENT_DATA.preferences)}</p>
-          </section>
-
-          <section class="card-dark stack-8">
-            <h2 class="t-title t-crisp">Technické zásady</h2>
-            ${EQUIPMENT_DATA.principles.map(p => `<p class="t-body">${esc(p)}</p>`).join('')}
-          </section>
-        </div>
-      `;
-    }
-
-    function bindEquipmentView() {
-      const syncConv = (val) => {
-        state.converterClicks = Math.max(1, Math.min(36, parseInt(val, 10) || 1));
-        render();
-      };
-      document.getElementById('eqMinus')?.addEventListener('click', () => syncConv(state.converterClicks - 1));
-      document.getElementById('eqPlus')?.addEventListener('click', () => syncConv(state.converterClicks + 1));
-      document.getElementById('eqInput')?.addEventListener('change', e => syncConv(e.target.value));
     }
 
     // ==================== 17. VIEW: AI BARISTA ====================
@@ -3348,6 +3435,67 @@
         const bal = BALANCE_MAP[String(b.balance ?? 0)]?.label || 'Vyvážené';
         out += (i + 1) + '. ' + b.method + ': ' + b.dose + 'g/' + b.water + 'g, ' + b.clicks + ' kliků (' + formatClicks(b.clicks) + '), ' + b.temp + '°C, čas ' + formatTime(b.timeSec) + ', ' + b.rating + '/10 (' + bal + '). ' + (b.note || '') + '\n';
       });
+      return out;
+    }
+
+    // ---- Chuťový profil spočítaný z hodnocení ----
+    function cleanProcess(p) {
+      const s = String(p || '').trim();
+      if (!s || s === 'Filtr') return '';
+      return s.replace(/\s*\(.*\)\s*/, '').trim();
+    }
+    function countryOf(c) {
+      const o = String(c.origin || '').split(/[(,]/)[0].trim();
+      if (!o || o === c.process) return '';
+      return o;
+    }
+    function avgGroups(entries) {
+      // entries: [{ key, value }] -> [{ key, avg, n }] seřazené podle průměru
+      const m = {};
+      entries.forEach(({ key, value }) => {
+        if (!key || !Number.isFinite(value)) return;
+        if (!m[key]) m[key] = { sum: 0, n: 0 };
+        m[key].sum += value; m[key].n++;
+      });
+      return Object.keys(m).map(k => ({ key: k, avg: m[k].sum / m[k].n, n: m[k].n }))
+        .sort((a, b) => b.avg - a.avg || b.n - a.n);
+    }
+    function computeProfile() {
+      const rated = state.coffees.filter(c => (c.brews || []).length);
+      // u káv bereme nejlepší pokus (první pokusy s nevyladěným receptem nezkreslí výsledek)
+      const coffeeBest = rated.map(c => ({ c, best: getBestRating(c) }));
+      const processes = avgGroups(coffeeBest.map(x => ({ key: cleanProcess(x.c.process), value: x.best })));
+      const countries = avgGroups(coffeeBest.map(x => ({ key: countryOf(x.c), value: x.best })));
+      const roasteries = avgGroups(coffeeBest.map(x => ({ key: x.c.roastery, value: x.best })));
+      const brews = [];
+      state.coffees.forEach(c => (c.brews || []).forEach(b => brews.push(b)));
+      const methods = avgGroups(brews.map(b => ({ key: b.method, value: Number(b.rating) })));
+      const tagCount = {};
+      brews.filter(b => Number(b.rating) >= 8.5).forEach(b => (b.tags || []).forEach(t => { tagCount[t] = (tagCount[t] || 0) + 1; }));
+      const tags = Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a]);
+      return { processes, countries, roasteries, methods, tags, coffeeCount: rated.length, brewCount: brews.length };
+    }
+
+    function buildJournalContext() {
+      const p = computeProfile();
+      const fmtList = arr => arr.slice(0, 5).map(x => x.key + ' ' + fmtNum(x.avg) + ' (' + x.n + 'x)').join(', ') || 'zatím nic';
+      let out = 'VÝBAVA:\n- ' + EQUIPMENT_DATA.grinder + '\n- ' + EQUIPMENT_DATA.accessories + '\n- Preference: ' + EQUIPMENT_DATA.preferences + '\n\n';
+      out += 'CHUŤOVÝ PROFIL (průměr nejlepších hodnocení 1–10):\n';
+      out += '- Zpracování: ' + fmtList(p.processes) + '\n';
+      out += '- Země: ' + fmtList(p.countries) + '\n';
+      out += '- Pražírny: ' + fmtList(p.roasteries) + '\n';
+      out += '- Metody: ' + fmtList(p.methods) + '\n';
+      out += '- Chuťové tóny u pokusů 8,5+: ' + (p.tags.join(', ') || 'zatím nic') + '\n\n';
+      out += 'VŠECHNY KÁVY V DENÍKU:\n';
+      [...state.coffees].sort((a, b) => (Number(b.order) || 0) - (Number(a.order) || 0)).forEach(c => {
+        const best = bestBrew(c);
+        const st = c.status === 'active' ? 'na mlýnku' : c.status === 'resting' ? 'odpočívá' : 'archiv';
+        out += '- ' + c.name + ' (' + (c.roastery || '?') + '), ' + (c.origin || '?') + ', ' + (c.process || '?') + ', ' + st;
+        if (best) out += ', nejlepší ' + best.rating + '/10: ' + best.method + ' ' + best.dose + 'g/' + best.water + 'g, ' + best.clicks + ' kliků, ' + best.temp + '°C';
+        if (c.notes) out += '. Profil: ' + c.notes;
+        out += '\n';
+      });
+      out += '\nMlýnek je teď nastavený na ' + getCurrentClicks() + ' kliků.\n';
       return out;
     }
 
@@ -3441,35 +3589,88 @@
       return null;
     }
 
+    function baristaQuickQuestions(coffeeId) {
+      if (coffeeId) return ['Jak ji udělat příště?', 'Kolik kliků zkusit?', 'Hodí se do termosky?'];
+      return ['Co koupit příště?', 'Jaký styl kávy mi sedí nejvíc?', 'Kterou pražírnu zkusit?'];
+    }
+
+    function profileRows(title, arr, unit) {
+      if (!arr.length) return '';
+      return `
+        <section class="card-dark stack-8">
+          <h3 class="t-title t-crisp">${esc(title)}</h3>
+          ${arr.slice(0, 4).map(x => `
+            <div class="row-between">
+              <span class="t-body truncate" style="min-width:0;">${esc(x.key)} <span style="opacity:0.7;">(${x.n} ${unit(x.n)})</span></span>
+              <span class="t-mono t-bold t-crisp" style="flex-shrink:0;">${fmtNum(x.avg)}</span>
+            </div>
+          `).join('')}
+        </section>`;
+    }
+
     function renderBaristaView(coffeeId) {
-      const c = state.coffees.find(x => x.id === coffeeId);
-      const name = c ? c.name : 'Káva';
+      const c = coffeeId ? state.coffees.find(x => x.id === coffeeId) : null;
+      let top = '';
+      let details = '';
+
+      if (c) {
+        const best = getBestRating(c);
+        top = `
+          <section class="card stack-8">
+            <span class="t-body t-bold">Ptáš se na kávu</span>
+            <h2 class="t-hero-ui">${esc(c.name)}</h2>
+            ${metaRow([c.roastery, c.process, best !== null ? 'nejlepší ' + fmtNum(best) : 'bez pokusu'])}
+            <button id="baristaCopyCtxBtn" type="button" class="btn btn-link-on-light">Zkopírovat pro jiný chat</button>
+          </section>`;
+      } else {
+        const p = computeProfile();
+        const topProc = p.processes[0];
+        const kavy = n => czPlural(n, 'káva', 'kávy', 'káv');
+        top = `
+          <section class="card stack-8">
+            <span class="t-body t-bold">Nejvíc ti chutná</span>
+            <h2 class="t-hero-ui">${topProc ? esc(topProc.key) : 'Zatím málo dat'}</h2>
+            ${topProc ? metaRow(['průměr ' + fmtNum(topProc.avg), topProc.n + ' ' + kavy(topProc.n), p.brewCount + ' pokusů celkem']) : '<p class="t-body">Zapiš pár pokusů a profil se sám spočítá.</p>'}
+          </section>
+          ${p.tags.length ? `
+            <section class="card-dark stack-8">
+              <h3 class="t-title t-crisp">Chutě u nejlepších pokusů</h3>
+              ${metaRow(p.tags.slice(0, 6), 't-body t-bold t-crisp')}
+            </section>` : ''}
+`;
+        details = `
+          ${profileRows('Zpracování', p.processes, kavy)}
+          ${profileRows('Země', p.countries, kavy)}
+          ${profileRows('Pražírny', p.roasteries, kavy)}
+          ${profileRows('Metody', p.methods, n => czPlural(n, 'pokus', 'pokusy', 'pokusů'))}`;
+      }
+
       return `
         <div class="stack-16">
-          <section class="card stack-8">
-            <div class="row-between">
-              <h2 class="t-title">${esc(name)}</h2>
-              <button id="baristaCopyCtxBtn" type="button" class="btn btn-link-on-light">Zkopírovat pro chat</button>
-            </div>
-            <p class="t-mono t-bold">Model: ${esc(state.settings.geminiModel || DEFAULT_MODEL)}</p>
-          </section>
+          ${top}
 
-          <div class="chat-list">
-            ${state.baristaMessages.map(m => `
-              <div class="chat-bubble ${m.role === 'user' ? 'chat-user' : 'chat-model'}">${esc(m.text)}</div>
+          <h3 class="t-title t-crisp" style="padding-top:8px;">Zeptej se baristy</h3>
+          ${!state.settings.geminiApiKey ? `<div class="card-dark t-body">Chat potřebuje Gemini API klíč, vlož ho v Nastavení (ozubené kolo vpravo nahoře).</div>` : ''}
+
+          ${state.baristaMessages.length ? `
+            <div class="chat-list">
+              ${state.baristaMessages.map(m => `
+                <div class="chat-bubble ${m.role === 'user' ? 'chat-user' : 'chat-model'}">${esc(m.text)}</div>
+              `).join('')}
+            </div>` : ''}
+
+          <div class="row-wrap">
+            ${baristaQuickQuestions(coffeeId).map(q => `
+              <button type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;" data-quick-q="${esc(q)}" ${state.baristaLoading ? 'disabled' : ''}>${esc(q)}</button>
             `).join('')}
           </div>
 
-          <div class="row-wrap">
-            <button type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;" data-quick-q="Co upravit na příště?">Co upravit na příště?</button>
-            <button type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;" data-quick-q="Doporuč kliky na malou V60.">Kliky na malou V60</button>
-            <button type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;" data-quick-q="Jaký recept doporučíš do termosky?">Recept do termosky</button>
-          </div>
-
           <form id="baristaForm" class="stack-12">
-            <input id="baristaInput" type="text" class="input" placeholder="Zeptej se na mletí, teplotu, recept...">
-            <button id="baristaSendBtn" type="submit" class="btn btn-primary btn-full" ${state.baristaLoading ? 'disabled' : ''}>${state.baristaLoading ? 'Odesílám...' : 'Odeslat dotaz'}</button>
+            <input id="baristaInput" type="text" class="input" placeholder="${c ? 'Zeptej se na mletí, teplotu, recept...' : 'Co koupit, jaký styl, pražírna...'}">
+            <button id="baristaSendBtn" type="submit" class="btn btn-primary btn-full" ${state.baristaLoading ? 'disabled' : ''}>${state.baristaLoading ? 'Barista přemýšlí...' : 'Odeslat dotaz'}</button>
           </form>
+
+          ${details ? `<h3 class="t-title t-crisp" style="padding-top:8px;">Podrobně podle hodnocení</h3>${details}` : ''}
         </div>
       `;
     }
@@ -3525,8 +3726,9 @@
       const apiKey = state.settings.geminiApiKey.trim();
       const primaryModel = (state.settings.geminiModel || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
       const historyStr = state.baristaMessages.slice(-6).map(m => (m.role === 'user' ? 'Uživatel: ' : 'Barista: ') + m.text).join('\n');
-      const fullPrompt = 'Jsi český specialista na výběrovou kávu. Odpovídej stručně, věcně a bez emoji.\n\n' +
-        buildCoffeeContext(coffeeId) + '\nKONVERZACE:\n' + historyStr;
+      const focus = coffeeId ? ('OTÁZKA SE TÝKÁ TÉTO KÁVY:\n' + buildCoffeeContext(coffeeId) + '\n') : '';
+      const fullPrompt = 'Jsi český specialista na výběrovou kávu a osobní barista uživatele. Odpovídej stručně, věcně, česky a bez emoji. Doporučení opírej o jeho hodnocení v deníku.\n\n' +
+        focus + buildJournalContext() + '\nKONVERZACE:\n' + historyStr;
 
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const fallbacks = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].filter(m => m !== primaryModel);
@@ -3579,7 +3781,7 @@
       } finally {
         state.baristaLoading = false;
         render();
-        window.scrollTo(0, document.body.scrollHeight);
+        document.getElementById('baristaForm')?.scrollIntoView({ block: 'end' });
       }
     }
 
