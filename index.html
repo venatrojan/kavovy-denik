@@ -1037,318 +1037,11 @@
       ]
     };
 
-    const DEFAULT_COFFEES = [
-      {
-        id: 'kmen-tajuplna-2',
-        order: 7,
-        name: 'Tajuplná káva vol. 2',
-        roastery: 'Kmen Coffee Roasters',
-        origin: 'Kostarika (Cerro Chirripó, Finca Los Alpes)',
-        process: 'Natural',
-        variety: 'Etiope',
-        roastDate: '2026-11-24',
-        weightTotal: 200,
-        weightRemaining: 124,
-        price: 0,
-        status: 'active',
-        notes: 'broskvový Robby Bubble, meruňky, jasmín, kombucha ze zeleného čaje',
-        brews: [
-          {
-            id: 'brew-kmen-5pour',
-            method: 'V60',
-            dose: 16,
-            water: 250,
-            clicks: 20,
-            temp: 96,
-            timeSec: 152,
-            rdt: true,
-            milk: false,
-            rating: 9.5,
-            balance: 0,
-            tags: ['Ovocné', 'Sladké', 'Čajové'],
-            favorite: true,
-            note: 'Top na malou V60 (5 nálevů), peckoviny, bobuloviny, lehce čajová, jemná kyselost bez hořkosti.',
-            createdAt: '2026-12-12T08:30:00.000Z'
-          },
-          {
-            id: 'brew-kmen-termoska-450',
-            method: 'Termoska',
-            dose: 30,
-            water: 450,
-            clicks: 19,
-            temp: 95,
-            timeSec: 180,
-            rdt: true,
-            milk: false,
-            rating: 8.5,
-            balance: 0,
-            tags: ['Čisté', 'Sladké'],
-            favorite: false,
-            note: 'Vlastní 4nálevový recept 1:15, čistý průtok bez ucpání filtru.',
-            createdAt: '2026-12-10T07:45:00.000Z'
-          },
-          {
-            id: 'brew-kmen-termoska-500',
-            method: 'Termoska',
-            dose: 30,
-            water: 500,
-            clicks: 20,
-            temp: 95,
-            timeSec: 205,
-            rdt: true,
-            milk: false,
-            rating: 7.5,
-            balance: 0,
-            tags: ['Čisté'],
-            favorite: false,
-            note: 'V termosce jen fajn, ztratila část jemnosti oproti malé V60.',
-            createdAt: '2026-12-08T08:00:00.000Z'
-          }
-        ]
-      },
-      {
-        id: 'doubleshot-crush-3',
-        order: 6,
-        name: 'Etiopie CRUSH 3.0 (Kofio collab)',
-        roastery: 'Doubleshot',
-        origin: 'Etiopie (Sidama, stanice Mirado)',
-        process: 'Natural',
-        variety: 'Mixed Heirloom',
-        roastDate: '2026-12-07',
-        weightTotal: 250,
-        weightRemaining: 250,
-        price: 429,
-        status: 'resting',
-        notes: 'meruňky, liči, sušené mango; odpočívá v originálním sáčku (degassing 10–14 dnů).',
-        brews: []
-      },
-      {
-        id: 'candycane-kena',
-        order: 5,
-        name: 'Thirikwa Gakuyu-ini PB',
-        roastery: 'Candycane Coffee',
-        origin: 'Keňa',
-        process: 'Promytá (washed)',
-        variety: '',
-        roastDate: '',
-        weightTotal: 250,
-        weightRemaining: 0,
-        price: 0,
-        status: 'archived',
-        notes: 'Světlý filtr',
-        brews: [
-          {
-            id: 'brew-kena-termoska',
-            method: 'Termoska',
-            dose: 30,
-            water: 500,
-            clicks: 19,
-            temp: 96,
-            timeSec: 210,
-            rdt: true,
-            milk: false,
-            rating: 9,
-            balance: 0,
-            tags: ['Čisté', 'Šťavnaté'],
-            favorite: true,
-            note: 'Velký úspěch, čistá, příjemně kyselá, styl dobrého kavárenského batch brewu.',
-            createdAt: '2026-11-22T07:30:00.000Z'
-          },
-          {
-            id: 'brew-kena-v60',
-            method: 'V60',
-            dose: 16,
-            water: 250,
-            clicks: 17,
-            temp: 95,
-            timeSec: 155,
-            rdt: true,
-            milk: false,
-            rating: 4,
-            balance: -1,
-            tags: ['Ploché'],
-            favorite: false,
-            note: 'Na malé V60 i cold brew plochá.',
-            createdAt: '2026-11-18T08:15:00.000Z'
-          }
-        ]
-      },
-      {
-        id: 'naughty-dog-unicorn',
-        order: 4,
-        name: 'Unicorn',
-        roastery: 'The Naughty Dog',
-        origin: 'Koferment',
-        process: 'Koferment',
-        variety: '',
-        roastDate: '',
-        weightTotal: 250,
-        weightRemaining: 0,
-        price: 0,
-        status: 'archived',
-        notes: 'Výrazný ovocný filtr',
-        brews: [
-          {
-            id: 'brew-unicorn-termoska',
-            method: 'Termoska',
-            dose: 30,
-            water: 500,
-            clicks: 21,
-            temp: 90,
-            timeSec: 195,
-            rdt: true,
-            milk: false,
-            rating: 9,
-            balance: 0,
-            tags: ['Ovocné', 'Sladké', 'Čajové'],
-            favorite: true,
-            note: 'Sladká, čajová, výrazně ovocná.',
-            createdAt: '2026-11-09T07:40:00.000Z'
-          },
-          {
-            id: 'brew-unicorn-cb',
-            method: 'Cold Brew',
-            dose: 30,
-            water: 350,
-            clicks: 22,
-            temp: 20,
-            timeSec: 0,
-            rdt: false,
-            milk: false,
-            rating: 9,
-            balance: 0,
-            tags: ['Ovocné', 'Sladké'],
-            favorite: false,
-            note: 'Výborná i na cold brew.',
-            createdAt: '2026-11-05T07:40:00.000Z'
-          }
-        ]
-      },
-      {
-        id: 'jedno-kafe-rwanda',
-        order: 3,
-        name: 'Rwanda Kirambo',
-        roastery: 'Jedno Kafe',
-        origin: 'Rwanda',
-        process: 'Promytá (washed)',
-        variety: '',
-        roastDate: '',
-        weightTotal: 250,
-        weightRemaining: 0,
-        price: 0,
-        status: 'archived',
-        notes: 'Šťavnatý a sladký filtr',
-        brews: [
-          {
-            id: 'brew-rwanda-v60',
-            method: 'V60',
-            dose: 15,
-            water: 225,
-            clicks: 17,
-            temp: 94,
-            timeSec: 145,
-            rdt: true,
-            milk: false,
-            rating: 9.5,
-            balance: 0,
-            tags: ['Šťavnaté', 'Sladké', 'Ovocné'],
-            favorite: true,
-            note: '4 nálevy (45 g + 3x 60 g). Do té doby nejlepší filtr.',
-            createdAt: '2026-10-24T08:00:00.000Z'
-          }
-        ]
-      },
-      {
-        id: 'sapa-vietnam',
-        order: 2,
-        name: 'Vietnamská káva (zlaté balení)',
-        roastery: 'Pražírna v Sapě',
-        origin: 'Vietnam',
-        process: 'Filtr',
-        variety: '',
-        roastDate: '',
-        weightTotal: 250,
-        weightRemaining: 0,
-        price: 0,
-        status: 'archived',
-        notes: 'Zlaté balení ze Sapy',
-        brews: [
-          {
-            id: 'brew-sapa-v60',
-            method: 'V60',
-            dose: 16,
-            water: 250,
-            clicks: 18,
-            temp: 93,
-            timeSec: 150,
-            rdt: false,
-            milk: false,
-            rating: 7.5,
-            balance: 0,
-            tags: ['Čisté'],
-            favorite: false,
-            note: 'Dobrá a příjemná káva před přechodem na české pražírny.',
-            createdAt: '2026-10-12T08:00:00.000Z'
-          }
-        ]
-      },
-      {
-        id: 'doubleshot-imbachi',
-        order: 1,
-        name: 'Kolumbie Imbachi',
-        roastery: 'Doubleshot',
-        origin: 'Kolumbie',
-        process: 'Filtr',
-        variety: '',
-        roastDate: '',
-        weightTotal: 250,
-        weightRemaining: 0,
-        price: 0,
-        status: 'archived',
-        notes: 'První výběrová káva',
-        brews: [
-          {
-            id: 'brew-imbachi-v60',
-            method: 'V60',
-            dose: 16,
-            water: 250,
-            clicks: 17,
-            temp: 94,
-            timeSec: 155,
-            rdt: false,
-            milk: false,
-            rating: 7,
-            balance: 0,
-            tags: ['Čisté'],
-            favorite: false,
-            note: 'Úplně první káva na rozjezd, dobrá volba na start.',
-            createdAt: '2026-10-01T08:00:00.000Z'
-          }
-        ]
-      }
-    ];
+    // Žádné kávy v kódu: nový uživatel začíná prázdný, tvoje kávy jsou v cloudu
+    const DEFAULT_COFFEES = [];
 
+    // Dva obecné startovní recepty pro nové uživatele (tvoje vlastní jsou v cloudu)
     const DEFAULT_RECIPES = [
-      {
-        id: 'rec-v60-5pour',
-        name: 'Malá V60 – 5nálevová metoda',
-        shortName: 'V60 5nálev (Kmen)',
-        method: 'V60',
-        dose: 16,
-        water: 250,
-        temp: 96,
-        clicks: 20,
-        targetTime: '2:30–2:35',
-        isThermos: false,
-        steps: [
-          { timeSec: 0, targetG: 50, text: '0:00 Nalít 50 g' },
-          { timeSec: 15, targetG: 50, text: '0:15 Promíchat lžičkou' },
-          { timeSec: 30, targetG: 100, text: '0:30 Dolít do 100 g' },
-          { timeSec: 45, targetG: 150, text: '0:45 Dolít do 150 g' },
-          { timeSec: 60, targetG: 200, text: '1:00 Dolít do 200 g' },
-          { timeSec: 75, targetG: 250, text: '1:15 Dolít do 250 g + Rao spin' }
-        ]
-      },
       {
         id: 'rec-v60-3pour',
         name: 'Malá V60 – 3nálevový recept',
@@ -1383,58 +1076,6 @@
           { timeSec: 90, targetG: 300, text: '1:30 Dolít do 300 g' },
           { timeSec: 130, targetG: 450, text: '2:10 Dolít do 450 g' }
         ]
-      },
-      {
-        id: 'rec-thermos-unicorn',
-        name: 'Termoska – Kofermenty 30 g / 500 g',
-        shortName: 'Termoska koferment',
-        method: 'Termoska',
-        dose: 30,
-        water: 500,
-        temp: 90,
-        clicks: 21,
-        targetTime: '3:00–3:35',
-        isThermos: true,
-        steps: [
-          { timeSec: 0, targetG: 90, text: '0:00 Bloom 90 g + spin' },
-          { timeSec: 40, targetG: 300, text: '0:40 Klidně do 300 g' },
-          { timeSec: 95, targetG: 500, text: '1:35 Dolít do 500 g + spin' }
-        ]
-      },
-      {
-        id: 'rec-thermos-kena',
-        name: 'Termoska – Světlé a promyté 30 g / 500 g',
-        shortName: 'Termoska promyté',
-        method: 'Termoska',
-        dose: 30,
-        water: 500,
-        temp: 96,
-        clicks: 20,
-        targetTime: '3:15–3:45',
-        isThermos: true,
-        steps: [
-          { timeSec: 0, targetG: 90, text: '0:00 Bloom 90 g + spin' },
-          { timeSec: 45, targetG: 300, text: '0:45 Krouživě do 300 g' },
-          { timeSec: 100, targetG: 500, text: '1:40 Dolít do 500 g + spin' }
-        ]
-      },
-      {
-        id: 'rec-v60-rwanda',
-        name: 'Malá V60 – 4nálevový Rwanda Kirambo',
-        shortName: 'V60 4nálev (Rwanda)',
-        method: 'V60',
-        dose: 15,
-        water: 225,
-        temp: 94,
-        clicks: 17,
-        targetTime: '2:20–2:30',
-        isThermos: false,
-        steps: [
-          { timeSec: 0, targetG: 45, text: '0:00 Bloom 45 g' },
-          { timeSec: 35, targetG: 105, text: '0:35 Dolít do 105 g' },
-          { timeSec: 70, targetG: 165, text: '1:10 Dolít do 165 g' },
-          { timeSec: 105, targetG: 225, text: '1:45 Dolít do 225 g' }
-        ]
       }
     ];
 
@@ -1454,6 +1095,8 @@
       coffeeTab: 'active',
       user: null,
       cloudStatus: 'offline', // offline | syncing | synced | error
+      cloudLoaded: false,      // true až po prvním načtení z cloudu
+      authMode: 'login',       // login | register
       cloudError: '',
       lastSyncAt: null,
       unsubSnapshot: null,
@@ -1716,7 +1359,7 @@
       } catch (e) {}
 
       if (parsed && typeof parsed === 'object') {
-        state.coffees = Array.isArray(parsed.coffees) && parsed.coffees.length ? parsed.coffees : clone(DEFAULT_COFFEES);
+        state.coffees = Array.isArray(parsed.coffees) ? parsed.coffees : [];
         state.recipes = Array.isArray(parsed.recipes) && parsed.recipes.length ? parsed.recipes : clone(DEFAULT_RECIPES);
         state.settings = {
           geminiApiKey: String(parsed.settings?.geminiApiKey || parsed.settings?.apiKey || '').trim(),
@@ -1777,6 +1420,8 @@
 
     async function pushToCloud() {
       if (!state.user || !fbDb) return false;
+      // Na novém zařízení nesmí prázdný lokální stav přepsat data v cloudu
+      if (!state.cloudLoaded) return false;
       state.cloudStatus = 'syncing';
       state.cloudError = '';
       if (currentRoute().view === 'settings') render();
@@ -1812,12 +1457,19 @@
       if (code.includes('permission-denied')) {
         return 'Přístup zamítnut. Zkontroluj pravidla Firestore.';
       }
+      if (code.includes('email-already-in-use')) return 'Na tenhle e-mail už účet existuje, přihlas se.';
+      if (code.includes('weak-password')) return 'Heslo je moc slabé, dej aspoň 6 znaků.';
+      if (code.includes('invalid-email')) return 'Tohle není platný e-mail.';
+      if (code.includes('too-many-requests')) return 'Moc pokusů, zkus to za chvíli.';
+      if (code.includes('operation-not-allowed') || code.includes('admin-restricted')) return 'Registrace je ve Firebase vypnutá (Authentication > Settings > User actions).';
+      if (code.includes('network-request-failed')) return 'Chybí připojení k internetu.';
       return code ? (code + ': ' + msg) : msg;
     }
 
     if (fbAuth && fbDb) {
       fbAuth.onAuthStateChanged(async (user) => {
         state.user = user || null;
+        state.cloudLoaded = false;
         if (typeof state.unsubSnapshot === 'function') {
           state.unsubSnapshot();
           state.unsubSnapshot = null;
@@ -1836,15 +1488,20 @@
 
         const docRef = fbDb.collection('users').doc(user.uid);
         state.unsubSnapshot = docRef.onSnapshot(async (snap) => {
+          // Ze serveru (ne jen z offline cache) víme jistě, jestli dokument existuje
           if (!snap.exists) {
+            if (snap.metadata.fromCache) return;
+            state.cloudLoaded = true;
             await pushToCloud();
             return;
           }
           const data = snap.data();
-          if (!data || !Array.isArray(data.coffees) || !data.coffees.length) {
+          if (!data || !Array.isArray(data.coffees)) {
+            state.cloudLoaded = true;
             await pushToCloud();
             return;
           }
+          state.cloudLoaded = true;
           if (data.deviceId && data.deviceId === DEVICE_ID) {
             state.lastSyncAt = data.updatedAt || Date.now();
             state.cloudStatus = 'synced';
@@ -1857,7 +1514,7 @@
           let migrated = false;
           try {
             state.coffees = data.coffees;
-            if (Array.isArray(data.recipes) && data.recipes.length) state.recipes = data.recipes;
+            if (Array.isArray(data.recipes)) state.recipes = data.recipes;
             if (data.settings && typeof data.settings === 'object') {
               const ak = data.settings.geminiApiKey || data.settings.apiKey || '';
               const md = data.settings.geminiModel || data.settings.model || DEFAULT_MODEL;
@@ -2210,8 +1867,10 @@
         hero = `
           <section class="card stack-12">
             <span class="t-body t-bold">Zatím žádný pokus</span>
-            <h2 class="t-hero-ui">Začni první kávou</h2>
-            <button id="homeNewBrewBtn" type="button" class="btn btn-primary btn-full">Nový pokus</button>
+            <h2 class="t-hero-ui">${state.coffees.length ? 'Zapiš první pokus' : 'Začni první kávou'}</h2>
+            ${state.coffees.length
+              ? '<button id="homeNewBrewBtn" type="button" class="btn btn-primary btn-full">Nový pokus</button>'
+              : '<button id="homeAddCoffeeHeroBtn" type="button" class="btn btn-primary btn-full">Přidat kávu</button>'}
           </section>`;
       }
 
@@ -3882,10 +3541,21 @@
                 </div>
                 <div class="field">
                   <label class="field-label-dark" for="setPass">Heslo</label>
-                  <input id="setPass" type="password" required class="input-on-light" autocomplete="current-password">
+                  <input id="setPass" type="password" required minlength="6" class="input-on-light" autocomplete="${state.authMode === 'register' ? 'new-password' : 'current-password'}">
                 </div>
+                ${state.authMode === 'register' ? `
+                  <div class="field">
+                    <label class="field-label-dark" for="setPass2">Heslo znovu</label>
+                    <input id="setPass2" type="password" required minlength="6" class="input-on-light" autocomplete="new-password">
+                  </div>
+                  <p class="t-body">Heslo aspoň 6 znaků. Deník z tohohle zařízení se nahraje do nového účtu.</p>
+                ` : ''}
                 <p id="setLoginErr" class="t-body t-bold hidden" style="color:var(--dark);"></p>
-                <button id="setLoginBtn" type="submit" class="btn btn-primary btn-full">Přihlásit se do cloudu</button>
+                <button id="setLoginBtn" type="submit" class="btn btn-primary btn-full">${state.authMode === 'register' ? 'Založit účet' : 'Přihlásit se do cloudu'}</button>
+                <div class="grid-2">
+                  <button id="setAuthToggle" type="button" class="btn btn-link-on-light">${state.authMode === 'register' ? 'Už mám účet' : 'Nový účet'}</button>
+                  ${state.authMode === 'login' ? '<button id="setResetPass" type="button" class="btn btn-link-on-light">Zapomenuté heslo</button>' : '<span></span>'}
+                </div>
               </form>
             `}
           </section>
@@ -3918,7 +3588,7 @@
                 <input id="setImportInput" type="file" accept=".json" class="hidden">
               </label>
             </div>
-            <button id="setMergeDefaultsBtn" type="button" class="btn btn-sec-on-dark btn-full">Doplnit výchozí kávy a recepty</button>
+            <button id="setMergeDefaultsBtn" type="button" class="btn btn-sec-on-dark btn-full">Doplnit základní recepty</button>
           </section>
         </div>
       `;
@@ -3932,16 +3602,50 @@
         const pass = document.getElementById('setPass').value;
         const errEl = document.getElementById('setLoginErr');
         const btn = document.getElementById('setLoginBtn');
+        const showErr = msg => { errEl.textContent = msg; errEl.classList.remove('hidden'); };
         errEl.classList.add('hidden');
+
+        if (state.authMode === 'register') {
+          const pass2 = document.getElementById('setPass2').value;
+          if (pass !== pass2) { showErr('Hesla se neshodují.'); return; }
+        }
+
         btn.disabled = true;
         try {
-          await fbAuth.signInWithEmailAndPassword(email, pass);
-          showToast('Přihlášeno do cloudu');
+          if (state.authMode === 'register') {
+            await fbAuth.createUserWithEmailAndPassword(email, pass);
+            state.authMode = 'login';
+            showToast('Účet založen, deník se synchronizuje');
+          } else {
+            await fbAuth.signInWithEmailAndPassword(email, pass);
+            showToast('Přihlášeno do cloudu');
+          }
+        } catch (err) {
+          showErr(formatFbError(err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('setAuthToggle')?.addEventListener('click', () => {
+        state.authMode = state.authMode === 'register' ? 'login' : 'register';
+        render();
+      });
+
+      document.getElementById('setResetPass')?.addEventListener('click', async () => {
+        const email = document.getElementById('setEmail').value.trim();
+        const errEl = document.getElementById('setLoginErr');
+        if (!email) {
+          errEl.textContent = 'Napiš nahoru svůj e-mail a klikni znovu.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        try {
+          await fbAuth.sendPasswordResetEmail(email);
+          showToast('Odkaz na nové heslo je v e-mailu');
         } catch (err) {
           errEl.textContent = formatFbError(err);
           errEl.classList.remove('hidden');
-        } finally {
-          btn.disabled = false;
         }
       });
 
@@ -3992,7 +3696,7 @@
       document.getElementById('setMergeDefaultsBtn')?.addEventListener('click', () => {
         runNondestructiveMigration(true);
         saveData();
-        showToast('Výchozí kávy a recepty doplněny');
+        showToast('Základní recepty doplněny');
         render();
       });
     }
