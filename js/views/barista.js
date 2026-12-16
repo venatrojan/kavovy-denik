@@ -230,7 +230,7 @@ function renderBaristaView(coffeeId) {
       ${!state.settings.geminiApiKey ? `<div class="card-dark t-body">Chat potřebuje Gemini API klíč, vlož ho v Nastavení (ozubené kolo vpravo nahoře).</div>` : ''}
 
       ${state.baristaMessages.length ? `
-        <div class="chat-list">
+        <div class="chat-list" aria-live="polite">
           ${state.baristaMessages.map(m => `
             <div class="chat-bubble ${m.role === 'user' ? 'chat-user' : 'chat-model'}">${esc(m.text)}</div>
           `).join('')}
@@ -244,8 +244,8 @@ function renderBaristaView(coffeeId) {
       </div>
 
       <form id="baristaForm" class="stack-12">
-        <input id="baristaInput" type="text" class="input" placeholder="${c ? 'Zeptej se na mletí, teplotu, recept...' : 'Co koupit, jaký styl, pražírna...'}">
-        <button id="baristaSendBtn" type="submit" class="btn btn-primary btn-full" ${state.baristaLoading ? 'disabled' : ''}>${state.baristaLoading ? 'Barista přemýšlí...' : 'Odeslat dotaz'}</button>
+        <input id="baristaInput" type="text" class="input" aria-label="Dotaz pro baristu" placeholder="${c ? 'Zeptej se na mletí, teplotu, recept…' : 'Co koupit, jaký styl, pražírna…'}">
+        <button id="baristaSendBtn" type="submit" class="btn btn-primary btn-full" ${state.baristaLoading ? 'disabled' : ''}>${state.baristaLoading ? 'Barista přemýšlí…' : 'Odeslat dotaz'}</button>
       </form>
 
     </div>

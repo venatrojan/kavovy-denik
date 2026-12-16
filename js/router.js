@@ -12,6 +12,8 @@ function render() {
 
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.root === route.view);
+    if (btn.dataset.root === route.view) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
   });
 
   const titles = {

@@ -155,13 +155,34 @@ function popRoute() {
   const target = currentRoute();
   if (target.view === 'coffees' && target.subTab) state.coffeeTab = target.subTab;
   if (target.view !== 'brewForm') state.brewDraft = null;
+  state.formInitial = null;
   render();
   requestAnimationFrame(() => window.scrollTo(0, target.scrollY || 0));
 }
 
 function isBrewDraftDirty() {
-  if (currentRoute().view !== 'brewForm' || !state.brewDraft) return false;
+  const view = currentRoute().view;
+  // formuláře kávy a receptu: porovnat aktuální hodnoty polí se stavem při otevření
+  if (view === 'coffeeForm' || view === 'recipeForm') {
+    return state.formInitial != null && formSnapshot() !== state.formInitial;
+  }
+  if (view !== 'brewForm' || !state.brewDraft) return false;
   return draftSnapshot(state.brewDraft) !== state.brewDraftInitial;
+}
+
+function formSnapshot() {
+  const f = document.querySelector('#coffeeFormEl, #recipeFormEl');
+  if (!f) return null;
+  return JSON.stringify([...f.querySelectorAll('input, select, textarea')].map(el => el.type === 'checkbox' ? el.checked : el.value));
+}
+
+function confirmDiscard() {
+  const isBrew = currentRoute().view === 'brewForm';
+  openConfirm(isBrew ? 'Zahodit rozepsaný pokus?' : 'Zahodit neuložené změny?', 'Změny ve formuláři se neuloží.', () => {
+    state.brewDraft = null;
+    state.formInitial = null;
+    goBack(true);
+  });
 }
 
 function draftSnapshot(d) {
@@ -174,10 +195,7 @@ let expectingPop = false;
 function goBack(force) {
   if (navStack.length <= 1) return;
   if (!force && isBrewDraftDirty()) {
-    openConfirm('Zahodit rozepsaný pokus?', 'Změny ve formuláři se neuloží.', () => {
-      state.brewDraft = null;
-      goBack(true);
-    });
+    confirmDiscard();
     return;
   }
   expectingPop = true;
@@ -197,10 +215,7 @@ window.addEventListener('popstate', () => {
   if (!fromApp && isBrewDraftDirty()) {
     // systémové Zpět na rozepsaném formuláři: vrátit záznam a zeptat se
     try { window.history.pushState({ idx: navStack.length - 1 }, ''); } catch (e) {}
-    openConfirm('Zahodit rozepsaný pokus?', 'Změny ve formuláři se neuloží.', () => {
-      state.brewDraft = null;
-      goBack(true);
-    });
+    confirmDiscard();
     return;
   }
   popRoute();

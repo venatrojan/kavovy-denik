@@ -14,16 +14,16 @@ function renderCoffeeFormView(coffeeId, defaultStatus) {
     <form id="coffeeFormEl" class="stack-16">
       <div class="field">
         <label class="field-label" for="cfName">Název kávy</label>
-        <input id="cfName" type="text" required class="input" value="${esc(v.name)}" placeholder="např. Etiopie CRUSH 3.0">
+        <input id="cfName" type="text" required class="input" value="${esc(v.name)}" placeholder="např. Etiopie CRUSH 3.0…">
       </div>
       <div class="field">
         <label class="field-label" for="cfRoastery">Pražírna</label>
-        <input id="cfRoastery" type="text" class="input" value="${esc(v.roastery)}" placeholder="např. Doubleshot">
+        <input id="cfRoastery" type="text" class="input" value="${esc(v.roastery)}" placeholder="např. Doubleshot…">
       </div>
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="cfOrigin">Původ</label>
-          <input id="cfOrigin" type="text" class="input" value="${esc(v.origin)}" placeholder="Etiopie">
+          <input id="cfOrigin" type="text" class="input" value="${esc(v.origin)}" placeholder="např. Etiopie…">
         </div>
         <div class="field">
           <label class="field-label" for="cfProcess">Zpracování</label>
@@ -47,17 +47,17 @@ function renderCoffeeFormView(coffeeId, defaultStatus) {
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="cfWeight">Balení (g)</label>
-          <input id="cfWeight" type="number" min="1" class="input t-mono" value="${v.weightTotal}">
+          <input id="cfWeight" inputmode="numeric" type="number" min="1" class="input t-mono" value="${v.weightTotal}">
         </div>
         <div class="field">
           <label class="field-label" for="cfRemaining">Zbývá (g)</label>
-          <input id="cfRemaining" type="number" min="0" class="input t-mono" value="${v.weightRemaining}">
+          <input id="cfRemaining" inputmode="decimal" type="number" min="0" class="input t-mono" value="${v.weightRemaining}">
         </div>
       </div>
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="cfPrice">Cena (Kč)</label>
-          <input id="cfPrice" type="number" min="0" class="input t-mono" value="${v.price || ''}">
+          <input id="cfPrice" inputmode="numeric" type="number" min="0" class="input t-mono" value="${v.price || ''}">
         </div>
         <div class="field">
           <label class="field-label" for="cfStatus">Stav</label>
@@ -71,7 +71,7 @@ function renderCoffeeFormView(coffeeId, defaultStatus) {
       </div>
       <div class="field">
         <label class="field-label" for="cfRestDays">Odpočinek po pražení (dní)</label>
-        <input id="cfRestDays" type="number" min="0" max="60" class="input t-mono" value="${v.restDays ?? 10}">
+        <input id="cfRestDays" inputmode="numeric" type="number" min="0" max="60" class="input t-mono" value="${v.restDays ?? 10}">
       </div>
       <div class="field">
         <label class="field-label" for="cfNotes">Chuťový profil a poznámky</label>
@@ -83,6 +83,7 @@ function renderCoffeeFormView(coffeeId, defaultStatus) {
 }
 
 function bindCoffeeFormView(coffeeId) {
+  state.formInitial = formSnapshot(); // pro hlídání neuložených změn
   const wInp = document.getElementById('cfWeight');
   const rInp = document.getElementById('cfRemaining');
   if (!coffeeId && wInp && rInp) {
@@ -91,6 +92,7 @@ function bindCoffeeFormView(coffeeId) {
 
   document.getElementById('coffeeFormEl')?.addEventListener('submit', e => {
     e.preventDefault();
+    state.formInitial = null; // ukládá se, nic se neztratí
     const existing = coffeeId ? state.coffees.find(x => x.id === coffeeId) : null;
     const maxOrder = state.coffees.reduce((m, c) => Math.max(m, Number(c.order) || 0), 0);
     const item = {

@@ -117,11 +117,11 @@ function getBestRating(coffee) {
 function fmtNum(n, digits) {
   const x = Number(n);
   if (!Number.isFinite(x)) return '—';
-  return x.toFixed(digits === undefined ? 1 : digits).replace('.', ',');
+  const d = digits === undefined ? 1 : digits;
+  return new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
 }
 function fmtG(n) {
-  const x = Math.round((Number(n) || 0) * 10) / 10;
-  return String(x).replace('.', ',');
+  return new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 }).format(Number(n) || 0);
 }
 function fmtShortTime(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -136,7 +136,7 @@ function relDay(iso) {
   const diff = Math.round((a - b) / 86400000);
   if (diff === 0) return 'dnes';
   if (diff === 1) return 'včera';
-  return d.getDate() + '. ' + (d.getMonth() + 1) + '.';
+  return new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'numeric' }).format(d);
 }
 function metaRow(items, cls) {
   const list = (items || []).filter(x => x !== null && x !== undefined && x !== '');
@@ -272,10 +272,16 @@ function openConfirm(title, text, cb) {
   document.getElementById('confirmTitle').textContent = title;
   document.getElementById('confirmText').textContent = text;
   state.confirmCb = cb;
+  state.confirmReturnFocus = document.activeElement;
   document.getElementById('confirmOverlay').classList.add('open');
+  // fokus do dialogu; na Zrušit, protože potvrzení bývá nevratné
+  document.getElementById('confirmCancel').focus({ preventScroll: true });
 }
 
 function closeConfirm() {
   document.getElementById('confirmOverlay').classList.remove('open');
   state.confirmCb = null;
+  const back = state.confirmReturnFocus;
+  state.confirmReturnFocus = null;
+  if (back && document.contains(back)) back.focus({ preventScroll: true });
 }

@@ -35,9 +35,9 @@ function renderStatsView() {
 
   const seg = `
     <div class="seg-bar" data-seg="statsPeriod" style="--n:3;--i:${Math.max(0, ['all', 'year', 'month'].indexOf(period))}">
-      <button type="button" class="seg-btn ${period === 'all' ? 'active' : ''}" data-period="all">Celkem</button>
-      <button type="button" class="seg-btn ${period === 'year' ? 'active' : ''}" data-period="year">${now.getFullYear()}</button>
-      <button type="button" class="seg-btn ${period === 'month' ? 'active' : ''}" data-period="month">${monthName.charAt(0).toUpperCase() + monthName.slice(1)}</button>
+      <button type="button" class="seg-btn ${period === 'all' ? 'active' : ''}" aria-pressed="${period === 'all'}" data-period="all">Celkem</button>
+      <button type="button" class="seg-btn ${period === 'year' ? 'active' : ''}" aria-pressed="${period === 'year'}" data-period="year">${now.getFullYear()}</button>
+      <button type="button" class="seg-btn ${period === 'month' ? 'active' : ''}" aria-pressed="${period === 'month'}" data-period="month">${monthName.charAt(0).toUpperCase() + monthName.slice(1)}</button>
     </div>`;
 
   if (!brews.length) {
@@ -133,7 +133,7 @@ function renderStatsView() {
       <section class="stack-12">
         <h2 class="t-title t-crisp">Nejlépe hodnocené kávy</h2>
         ${ranked.map((item, idx) => `
-          <article class="card card-click row-between" data-stat-coffee="${esc(item.coffee.id)}">
+          <article class="card card-click row-between" data-stat-coffee="${esc(item.coffee.id)}" role="button" tabindex="0">
             <div class="stack-4" style="min-width:0;">
               <h3 class="t-title truncate">${idx + 1}. ${esc(item.coffee.name)}</h3>
               ${metaRow([item.coffee.roastery, n(item.count, 'pokus', 'pokusy', 'pokusů')])}

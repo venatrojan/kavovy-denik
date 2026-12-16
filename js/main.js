@@ -7,6 +7,27 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
   btn.addEventListener('click', () => switchRoot(btn.dataset.root));
 });
 document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+
+document.addEventListener('keydown', e => {
+  const overlay = document.getElementById('confirmOverlay');
+  if (overlay.classList.contains('open')) {
+    if (e.key === 'Escape') { e.preventDefault(); closeConfirm(); return; }
+    // Tab zůstává uvnitř dialogu
+    if (e.key === 'Tab') {
+      const btns = [document.getElementById('confirmCancel'), document.getElementById('confirmOk')];
+      const i = btns.indexOf(document.activeElement);
+      e.preventDefault();
+      btns[(i + (e.shiftKey ? btns.length - 1 : 1) + btns.length) % btns.length].focus();
+    }
+    return;
+  }
+  // Karty, které se otevírají klepnutím, jdou otevřít i Enterem/mezerníkem
+  const el = e.target;
+  if ((e.key === 'Enter' || e.key === ' ') && el.getAttribute && el.getAttribute('role') === 'button' && el.tagName !== 'BUTTON') {
+    e.preventDefault();
+    el.click();
+  }
+});
 document.getElementById('confirmOk').addEventListener('click', () => {
   const cb = state.confirmCb;
   closeConfirm();

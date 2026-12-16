@@ -198,7 +198,7 @@ function renderBrewFormView(params) {
         <h2 class="t-title t-crisp">Načíst nastavení z receptu</h2>
         <div class="row-wrap">
           ${recipesByUse().map(r => `
-            <button type="button" class="chip ${d.selectedRecipeId === r.id ? 'selected' : ''}" data-preset-recipe="${esc(r.id)}">
+            <button type="button" class="chip ${d.selectedRecipeId === r.id ? 'selected' : ''}" aria-pressed="${d.selectedRecipeId === r.id}" data-preset-recipe="${esc(r.id)}">
               ${esc(r.shortName || r.name)}
             </button>
           `).join('')}
@@ -220,7 +220,7 @@ function renderBrewFormView(params) {
         <span class="field-label">Metoda</span>
         <div class="seg-bar" data-seg="brewMethod" style="--n:4;--i:${Math.max(0, ['V60', 'Termoska', 'Espresso', 'Cold Brew'].indexOf(d.method))}">
           ${['V60', 'Termoska', 'Espresso', 'Cold Brew'].map(m => `
-            <button type="button" class="seg-btn ${d.method === m ? 'active' : ''}" data-bf-method="${m}">${m}</button>
+            <button type="button" class="seg-btn ${d.method === m ? 'active' : ''}" aria-pressed="${d.method === m}" data-bf-method="${m}">${m}</button>
           `).join('')}
         </div>
       </div>
@@ -229,11 +229,11 @@ function renderBrewFormView(params) {
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="bfDose">${isEsp ? 'Káva In (g)' : 'Káva (g)'}</label>
-          <input id="bfDose" type="number" step="0.1" min="1" class="input t-mono" value="${d.dose}">
+          <input id="bfDose" inputmode="decimal" type="number" step="0.1" min="1" class="input t-mono" value="${d.dose}">
         </div>
         <div class="field">
           <label class="field-label" for="bfWater">${isEsp ? 'Výstup Out (g)' : 'Voda (g)'}</label>
-          <input id="bfWater" type="number" step="1" min="1" class="input t-mono" value="${d.water}">
+          <input id="bfWater" inputmode="decimal" type="number" step="1" min="1" class="input t-mono" value="${d.water}">
         </div>
       </div>
 
@@ -246,7 +246,7 @@ function renderBrewFormView(params) {
         <p id="bfClicksHint" class="t-body t-bold">${clicksHint(d.clicks)}</p>
         <div class="stepper">
           <button id="bfClicksMinus" type="button" class="stepper-btn" aria-label="Uber klik">-</button>
-          <input id="bfClicks" type="number" min="1" max="40" class="input-on-light t-mono" style="text-align:center;" value="${d.clicks}">
+          <input id="bfClicks" inputmode="numeric" type="number" min="1" max="40" class="input-on-light t-mono" style="text-align:center;" value="${d.clicks}">
           <button id="bfClicksPlus" type="button" class="stepper-btn" aria-label="Přidej klik">+</button>
         </div>
       </div>
@@ -255,11 +255,11 @@ function renderBrewFormView(params) {
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="bfTemp">Teplota (°C)</label>
-          <input id="bfTemp" type="number" min="0" max="100" class="input t-mono" value="${d.temp}">
+          <input id="bfTemp" inputmode="numeric" type="number" min="0" max="100" class="input t-mono" value="${d.temp}">
         </div>
         <div class="field">
           <label class="field-label" for="bfTime">${isEsp ? 'Čas (s)' : 'Čas (MM:SS)'}</label>
-          <input id="bfTime" type="text" class="input t-mono" value="${isEsp ? d.timeSec : (d.timeSec ? formatTime(d.timeSec) : '')}" placeholder="02:30">
+          <input id="bfTime" type="text" class="input t-mono" value="${isEsp ? d.timeSec : (d.timeSec ? formatTime(d.timeSec) : '')}" placeholder="2:30…">
         </div>
       </div>
 
@@ -269,7 +269,7 @@ function renderBrewFormView(params) {
           <span class="field-label-dark">Hodnocení</span>
           <span id="bfRatingVal" class="t-title">${fmtNum(d.rating)} / 10</span>
         </div>
-        <input id="bfRating" type="range" min="1" max="10" step="0.1" value="${d.rating}">
+        <input id="bfRating" type="range" min="1" max="10" step="0.1" value="${d.rating}" aria-label="Hodnocení" aria-valuetext="${fmtNum(d.rating)} z 10">
         <div class="row-between">
           <button id="bfRatingMinus" type="button" class="btn btn-link-on-light" aria-label="Snížit o 0,1">−0,1</button>
           <button id="bfRatingPlus" type="button" class="btn btn-link-on-light" aria-label="Zvýšit o 0,1">+0,1</button>
@@ -282,7 +282,7 @@ function renderBrewFormView(params) {
           <span class="field-label-dark">Vyváženost</span>
           <span id="bfBalanceVal" class="t-body t-bold">${bal.label}</span>
         </div>
-        <input id="bfBalance" type="range" min="-2" max="2" step="1" value="${d.balance}">
+        <input id="bfBalance" type="range" min="-2" max="2" step="1" value="${d.balance}" aria-label="Vyváženost" aria-valuetext="${esc(bal.label)}">
         <p id="bfDiagnostic" class="t-body">${bal.advice}</p>
       </div>
 
@@ -291,7 +291,7 @@ function renderBrewFormView(params) {
         <span class="field-label">Chuťové tóny</span>
         <div class="row-wrap">
           ${TONE_TAGS.map(t => `
-            <button type="button" class="chip ${d.tags.includes(t) ? 'selected' : ''}" data-bf-tag="${t}">${t}</button>
+            <button type="button" class="chip ${d.tags.includes(t) ? 'selected' : ''}" aria-pressed="${d.tags.includes(t)}" data-bf-tag="${t}">${t}</button>
           `).join('')}
         </div>
       </div>
@@ -299,7 +299,7 @@ function renderBrewFormView(params) {
         <span class="field-label">Celkový dojem</span>
         <div class="row-wrap">
           ${FEEL_TAGS.map(t => `
-            <button type="button" class="chip ${d.tags.includes(t) ? 'selected' : ''}" data-bf-tag="${t}">${t}</button>
+            <button type="button" class="chip ${d.tags.includes(t) ? 'selected' : ''}" aria-pressed="${d.tags.includes(t)}" data-bf-tag="${t}">${t}</button>
           `).join('')}
         </div>
       </div>
@@ -307,7 +307,7 @@ function renderBrewFormView(params) {
       <!-- Notes -->
       <div class="field">
         <label class="field-label" for="bfNote">Poznámka</label>
-        <textarea id="bfNote" class="textarea" placeholder="Jak chutnala, postup zalévání...">${esc(d.note)}</textarea>
+        <textarea id="bfNote" class="textarea" placeholder="Jak chutnala, postup zalévání…">${esc(d.note)}</textarea>
       </div>
 
       <!-- Hickův zákon: méně častá nastavení schovaná, ať formulář nezahlcuje -->
@@ -324,7 +324,7 @@ function renderBrewFormView(params) {
 
         <div class="field">
           <label class="field-label" for="bfWaterType">Voda</label>
-          <input id="bfWaterType" type="text" class="input" list="bfWaterList" value="${esc(d.waterType || '')}" placeholder="např. filtrovaná, Aqua Carpatica">
+          <input id="bfWaterType" type="text" class="input" list="bfWaterList" value="${esc(d.waterType || '')}" placeholder="např. filtrovaná, Aqua Carpatica…">
           <datalist id="bfWaterList">${knownWaterTypes().map(w => `<option value="${esc(w)}"></option>`).join('')}</datalist>
         </div>
 
@@ -442,6 +442,7 @@ function bindBrewFormView() {
   const setRating = v => {
     d.rating = Math.round(Math.max(1, Math.min(10, v)) * 10) / 10;
     document.getElementById('bfRatingVal').textContent = fmtNum(d.rating) + ' / 10';
+    document.getElementById('bfRating')?.setAttribute('aria-valuetext', fmtNum(d.rating) + ' z 10');
     const r = document.getElementById('bfRating');
     if (r && Number(r.value) !== d.rating) r.value = d.rating;
   };
@@ -453,6 +454,7 @@ function bindBrewFormView() {
     d.balance = parseInt(e.target.value, 10);
     const bal = BALANCE_MAP[String(d.balance)] || BALANCE_MAP['0'];
     document.getElementById('bfBalanceVal').textContent = bal.label;
+    e.target.setAttribute('aria-valuetext', bal.label);
     document.getElementById('bfDiagnostic').textContent = bal.advice;
   });
 
@@ -461,6 +463,7 @@ function bindBrewFormView() {
       const t = btn.dataset.bfTag;
       d.tags = d.tags.includes(t) ? d.tags.filter(x => x !== t) : [...d.tags, t];
       btn.classList.toggle('selected', d.tags.includes(t));
+      btn.setAttribute('aria-pressed', String(d.tags.includes(t)));
     });
   });
 

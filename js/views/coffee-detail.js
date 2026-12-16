@@ -16,6 +16,21 @@ function bindWishlistDrag() {
   const container = document.querySelector('[data-wish-id]')?.parentElement;
   if (!container) return;
   container.querySelectorAll('[data-drag-handle]').forEach(handle => {
+    // alternativa ke gestu: šipky nahoru/dolů posunou kávu o jedno místo
+    handle.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const ids = [...container.querySelectorAll('[data-wish-id]')].map(x => x.dataset.wishId);
+      const id = handle.closest('[data-wish-id]').dataset.wishId;
+      const i = ids.indexOf(id);
+      const j = e.key === 'ArrowUp' ? i - 1 : i + 1;
+      if (j < 0 || j >= ids.length) return;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      ids.forEach((x, k) => { const c = state.coffees.find(y => y.id === x); if (c) c.wishRank = k + 1; });
+      saveData();
+      render();
+      document.querySelector('[data-wish-id="' + id + '"] [data-drag-handle]')?.focus();
+    });
     handle.addEventListener('pointerdown', e => {
       e.preventDefault();
       const card = handle.closest('[data-wish-id]');

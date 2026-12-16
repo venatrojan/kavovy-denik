@@ -67,10 +67,10 @@ function renderCoffeesView() {
       ${grinderCard}
 
       <div class="seg-bar" data-seg="coffeeTab" style="--n:4;--i:${Math.max(0, ['active', 'resting', 'archived', 'wishlist'].indexOf(state.coffeeTab))}">
-        <button type="button" class="seg-btn ${state.coffeeTab === 'active' ? 'active' : ''}" data-ctab="active">Mlýnek</button>
-        <button type="button" class="seg-btn ${state.coffeeTab === 'resting' ? 'active' : ''}" data-ctab="resting">Odpočívá</button>
-        <button type="button" class="seg-btn ${state.coffeeTab === 'archived' ? 'active' : ''}" data-ctab="archived">Archiv</button>
-        <button type="button" class="seg-btn ${state.coffeeTab === 'wishlist' ? 'active' : ''}" data-ctab="wishlist">Wishlist</button>
+        <button type="button" class="seg-btn ${state.coffeeTab === 'active' ? 'active' : ''}" aria-pressed="${state.coffeeTab === 'active'}" data-ctab="active">Mlýnek</button>
+        <button type="button" class="seg-btn ${state.coffeeTab === 'resting' ? 'active' : ''}" aria-pressed="${state.coffeeTab === 'resting'}" data-ctab="resting">Odpočívá</button>
+        <button type="button" class="seg-btn ${state.coffeeTab === 'archived' ? 'active' : ''}" aria-pressed="${state.coffeeTab === 'archived'}" data-ctab="archived">Archiv</button>
+        <button type="button" class="seg-btn ${state.coffeeTab === 'wishlist' ? 'active' : ''}" aria-pressed="${state.coffeeTab === 'wishlist'}" data-ctab="wishlist">Wishlist</button>
       </div>
 
       <div class="stack-12">
@@ -82,13 +82,13 @@ function renderCoffeesView() {
             return `
               <article class="card stack-8 wish-card" data-wish-id="${esc(c.id)}">
                 <div class="row-between">
-                  <div class="stack-4 card-click" data-coffee-id="${esc(c.id)}" style="min-width:0;flex:1;">
+                  <div class="stack-4 card-click" data-coffee-id="${esc(c.id)}" role="button" tabindex="0" style="min-width:0;flex:1;">
                     <h3 class="t-title truncate">${idx + 1}. ${esc(c.name)}</h3>
                     ${metaRow([c.roastery, c.origin, c.process, c.price ? c.price + ' Kč' : ''])}
                   </div>
-                  <span class="drag-handle" data-drag-handle aria-label="Přetáhnout">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>
-                  </span>
+                  <button type="button" class="drag-handle" data-drag-handle aria-label="Změnit pořadí: přetáhni, nebo šipky nahoru a dolů">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>
+                  </button>
                 </div>
                 <button type="button" class="btn btn-sec-on-light btn-full" data-bought="${esc(c.id)}">Koupeno</button>
               </article>`;
@@ -111,7 +111,7 @@ function renderCoffeesView() {
           }
 
           return `
-            <article class="card card-click stack-8" data-coffee-id="${esc(c.id)}">
+            <article class="card card-click stack-8" data-coffee-id="${esc(c.id)}" role="button" tabindex="0" aria-label="${esc(c.name)}">
               <div class="row-between">
                 <h3 class="t-title truncate" style="min-width:0;">${esc(c.name)}</h3>
                 <span class="t-title" style="font-family:var(--font-mono);flex-shrink:0;">${esc(keyVal)}</span>

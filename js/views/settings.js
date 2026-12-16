@@ -28,7 +28,7 @@ function renderSettingsView() {
           <form id="setLoginForm" class="stack-12">
             <div class="field">
               <label class="field-label-dark" for="setEmail">E-mail</label>
-              <input id="setEmail" type="email" required class="input-on-light" autocomplete="email">
+              <input id="setEmail" type="email" required class="input-on-light" autocomplete="email" autocapitalize="off" spellcheck="false">
             </div>
             <div class="field">
               <label class="field-label-dark" for="setPass">Heslo</label>
@@ -56,7 +56,7 @@ function renderSettingsView() {
         <h2 class="t-title t-crisp">Gemini AI Barista</h2>
         <div class="field">
           <label class="field-label" for="setApiKey">API klíč</label>
-          <input id="setApiKey" type="password" class="input t-mono" value="${esc(state.settings.geminiApiKey)}" placeholder="AQ... nebo AIza...">
+          <input id="setApiKey" type="password" class="input t-mono" value="${esc(state.settings.geminiApiKey)}" placeholder="AQ… nebo AIza…" autocomplete="off" autocapitalize="off" spellcheck="false">
         </div>
         <div class="field">
           <label class="field-label" for="setModel">Model</label>

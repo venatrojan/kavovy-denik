@@ -18,7 +18,7 @@ function renderRecipeFormView(recipeId) {
       </div>
       <div class="field">
         <label class="field-label" for="rfShort">Krátký název (do formuláře)</label>
-        <input id="rfShort" type="text" class="input" value="${esc(v.shortName || '')}" placeholder="např. V60 5nálev">
+        <input id="rfShort" type="text" class="input" value="${esc(v.shortName || '')}" placeholder="např. V60 5nálev…">
       </div>
       <div class="grid-2">
         <div class="field">
@@ -37,21 +37,21 @@ function renderRecipeFormView(recipeId) {
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="rfDose">Káva (g)</label>
-          <input id="rfDose" type="number" step="0.5" class="input t-mono" value="${v.dose}">
+          <input id="rfDose" inputmode="decimal" type="number" step="0.5" class="input t-mono" value="${v.dose}">
         </div>
         <div class="field">
           <label class="field-label" for="rfWater">Voda (g)</label>
-          <input id="rfWater" type="number" step="1" class="input t-mono" value="${v.water}">
+          <input id="rfWater" inputmode="decimal" type="number" step="1" class="input t-mono" value="${v.water}">
         </div>
       </div>
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="rfClicks">Kliky (Timemore)</label>
-          <input id="rfClicks" type="number" min="1" class="input t-mono" value="${v.clicks}">
+          <input id="rfClicks" inputmode="numeric" type="number" min="1" class="input t-mono" value="${v.clicks}">
         </div>
         <div class="field">
           <label class="field-label" for="rfTemp">Teplota (°C)</label>
-          <input id="rfTemp" type="number" min="0" max="100" class="input t-mono" value="${v.temp}">
+          <input id="rfTemp" inputmode="numeric" type="number" min="0" max="100" class="input t-mono" value="${v.temp}">
         </div>
       </div>
       <div class="field">
@@ -64,8 +64,10 @@ function renderRecipeFormView(recipeId) {
 }
 
 function bindRecipeFormView(recipeId) {
+  state.formInitial = formSnapshot(); // pro hlídání neuložených změn
   document.getElementById('recipeFormEl')?.addEventListener('submit', e => {
     e.preventDefault();
+    state.formInitial = null; // ukládá se, nic se neztratí
     const existing = recipeId ? state.recipes.find(x => x.id === recipeId) : null;
     const method = document.getElementById('rfMethod').value;
     const lines = document.getElementById('rfSteps').value.split('\n').map(l => l.trim()).filter(Boolean);

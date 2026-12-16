@@ -64,7 +64,7 @@ function renderRecipeDetailView(recipeId) {
         <span class="field-label-dark">Známka</span>
         <span id="qRatingVal" class="t-title">${fmtNum(q.rating)} / 10</span>
       </div>
-      <input id="qRating" type="range" min="1" max="10" step="0.1" value="${q.rating}">
+      <input id="qRating" type="range" min="1" max="10" step="0.1" value="${q.rating}" aria-label="Známka" aria-valuetext="${fmtNum(q.rating)} z 10">
       <div class="row-between">
         <button id="qRatingMinus" type="button" class="btn btn-link-on-light">−0,1</button>
         <button id="qRatingPlus" type="button" class="btn btn-link-on-light">+0,1</button>
@@ -73,7 +73,7 @@ function renderRecipeDetailView(recipeId) {
         <span class="field-label-dark">Vyváženost</span>
         <span id="qBalVal" class="t-body t-bold">${esc(qBal.label)}</span>
       </div>
-      <input id="qBalance" type="range" min="-2" max="2" step="1" value="${q.balance}">
+      <input id="qBalance" type="range" min="-2" max="2" step="1" value="${q.balance}" aria-label="Vyváženost" aria-valuetext="${esc(qBal.label)}">
       <div class="row-between t-body"><span>kyselé</span><span>hořké</span></div>
       <button id="qSave" type="button" class="btn btn-primary btn-full">Uložit pokus</button>
     </section>` : '';
@@ -189,6 +189,7 @@ function bindRecipeDetailView(recipeId) {
   const setQRating = v => {
     q.rating = Math.round(Math.max(1, Math.min(10, v)) * 10) / 10;
     document.getElementById('qRatingVal').textContent = fmtNum(q.rating) + ' / 10';
+    document.getElementById('qRating')?.setAttribute('aria-valuetext', fmtNum(q.rating) + ' z 10');
     const el = document.getElementById('qRating');
     if (el && Number(el.value) !== q.rating) el.value = q.rating;
   };
@@ -198,6 +199,7 @@ function bindRecipeDetailView(recipeId) {
   document.getElementById('qBalance')?.addEventListener('input', e => {
     q.balance = parseInt(e.target.value, 10) || 0;
     document.getElementById('qBalVal').textContent = (BALANCE_MAP[String(q.balance)] || BALANCE_MAP['0']).label;
+    e.target.setAttribute('aria-valuetext', (BALANCE_MAP[String(q.balance)] || BALANCE_MAP['0']).label);
   });
   document.getElementById('qSave')?.addEventListener('click', () => {
     const coffee = state.coffees.find(c => c.id === q.coffeeId);
