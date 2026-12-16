@@ -31,7 +31,7 @@ Celé UI je česky.
   Po úpravě SVG přegenerovat PNG přes `rsvg-convert`.
 
 ## Design pravidla (dodržovat vždy)
-- Barvy: hlavní/akcent `#703CF2` (stisk `#5625D1`), světlá `#A290CF`, tmavá `#2d1f0b`, tmavší plocha `#3D2B12`.
+- Barvy: hlavní/akcent `#B81E6C` (stisk `#951857`), světlá `#FC99CB`, tmavá `#2d1f0b`, tmavší plocha `#3D2B12`.
 - **Akcentová barva jen na věcech, na které se kliká.**
 - **Max 3 velikosti písma:** 16 / 22 / 36 px (body text min. 16). Žádné jiné velikosti.
 - **Jedno hlavní tlačítko (`btn-primary`) na stránku**, max **jeden badge** na stránku (nikdy v akcentové barvě).
