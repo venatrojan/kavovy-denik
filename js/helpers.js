@@ -46,14 +46,33 @@ function formatClockTime(ts) {
   return d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+// Postelův zákon: čas se dá napsat skoro jakkoliv – 2:30, 2.30, 2,30, 2 30, 2m30s, 150 (sekundy)
 function parseTimeInput(str) {
   if (!str) return 0;
-  const clean = String(str).trim();
-  if (clean.includes(':')) {
-    const parts = clean.split(':').map(x => parseInt(x, 10) || 0);
-    return parts[0] * 60 + parts[1];
-  }
-  return parseInt(clean, 10) || 0;
+  const clean = String(str).trim().toLowerCase().replace(/\s+/g, ' ');
+  let m = clean.match(/^(\d+)\s*m(?:in)?\s*(\d+)?\s*s?$/);
+  if (m) return parseInt(m[1], 10) * 60 + (parseInt(m[2], 10) || 0);
+  m = clean.match(/^(\d+)\s*s(?:ec)?$/);
+  if (m) return parseInt(m[1], 10);
+  m = clean.match(/^(\d+)\s*[:.,\s]\s*(\d{1,2})$/);
+  if (m) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  return parseInt(clean.replace(/\D/g, ''), 10) || 0;
+}
+
+// Frekvence použití: nejpoužívanější recepty první
+function recipesByUse() {
+  return state.recipes
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => (Number(b.r.uses) || 0) - (Number(a.r.uses) || 0) || a.i - b.i)
+    .map(x => x.r);
+}
+
+// Přehnaná zpětná vazba: prvek krátce poskočí
+function popEl(el) {
+  if (!el) return;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
 }
 
 function daysSince(dateStr) {
@@ -206,6 +225,8 @@ function formatDate(iso) {
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
+  el.classList.remove('show');
+  void el.offsetWidth; // ať animace naskočí i u dalšího toastu hned po sobě
   el.classList.add('show');
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);

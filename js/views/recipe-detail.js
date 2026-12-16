@@ -19,9 +19,15 @@ function recipeStepState(r, sec, running) {
   return { steps, curIdx, now, info };
 }
 
-function renderStepsHtml(steps, curIdx, sec) {
+function upcomingStepIdx(steps, sec, running) {
+  if (!running) return -1;
+  // anticipace: 3 s před nálevem se další krok „nadechne“
+  return steps.findIndex(s => s.timeSec > sec && s.timeSec - sec <= 3);
+}
+
+function renderStepsHtml(steps, curIdx, sec, upcoming) {
   return steps.map((s, i) => `
-    <div class="step-item ${i === curIdx && sec > 0 ? 'current' : i < curIdx ? 'done' : ''}">
+    <div class="step-item ${i === curIdx && sec > 0 ? 'current' : i < curIdx ? 'done' : ''} ${i === upcoming ? 'upcoming' : ''}">
       <span class="t-body t-bold">${esc(s.text)}</span>
       <span class="t-mono t-bold" style="flex-shrink:0;">${s.targetG} g</span>
     </div>
@@ -99,7 +105,7 @@ function renderRecipeDetailView(recipeId) {
 
       <section class="stack-8">
         <h3 class="t-title t-crisp">Postup zalévání</h3>
-        <div id="rdStepsWrap" class="stack-8">${renderStepsHtml(st.steps, st.curIdx, state.recipeTimerSec)}</div>
+        <div id="rdStepsWrap" class="stack-8">${renderStepsHtml(st.steps, st.curIdx, state.recipeTimerSec, upcomingStepIdx(st.steps, state.recipeTimerSec, state.recipeTimerRunning))}</div>
       </section>
 
       ${r.isThermos ? `
@@ -130,8 +136,18 @@ function bindRecipeDetailView(recipeId) {
     if (info) info.textContent = st.info;
     const now = document.getElementById('rdNow');
     if (now) now.textContent = st.now;
+    // kroky překreslit jen když se změní aktuální/nadcházející (jinak by animace běžela každou sekundu)
+    const upcoming = upcomingStepIdx(st.steps, state.recipeTimerSec, state.recipeTimerRunning);
+    const key = st.curIdx + '|' + upcoming + '|' + (state.recipeTimerSec > 0);
     const wrap = document.getElementById('rdStepsWrap');
-    if (wrap) wrap.innerHTML = renderStepsHtml(st.steps, st.curIdx, state.recipeTimerSec);
+    if (wrap && key !== updateTimerDOM._key) {
+      updateTimerDOM._key = key;
+      wrap.innerHTML = renderStepsHtml(st.steps, st.curIdx, state.recipeTimerSec, upcoming);
+    }
+    if (now && st.now !== updateTimerDOM._now) {
+      if (updateTimerDOM._now !== undefined) popEl(now);
+      updateTimerDOM._now = st.now;
+    }
   };
 
   const tick = () => {
@@ -177,8 +193,8 @@ function bindRecipeDetailView(recipeId) {
     if (el && Number(el.value) !== q.rating) el.value = q.rating;
   };
   document.getElementById('qRating')?.addEventListener('input', e => setQRating(parseFloat(e.target.value)));
-  document.getElementById('qRatingMinus')?.addEventListener('click', () => setQRating(q.rating - 0.1));
-  document.getElementById('qRatingPlus')?.addEventListener('click', () => setQRating(q.rating + 0.1));
+  document.getElementById('qRatingMinus')?.addEventListener('click', () => { setQRating(q.rating - 0.1); popEl(document.getElementById('qRatingVal')); });
+  document.getElementById('qRatingPlus')?.addEventListener('click', () => { setQRating(q.rating + 0.1); popEl(document.getElementById('qRatingVal')); });
   document.getElementById('qBalance')?.addEventListener('input', e => {
     q.balance = parseInt(e.target.value, 10) || 0;
     document.getElementById('qBalVal').textContent = (BALANCE_MAP[String(q.balance)] || BALANCE_MAP['0']).label;
@@ -212,6 +228,8 @@ function bindRecipeDetailView(recipeId) {
     if (coffee.status === 'resting') coffee.status = 'active';
     state.settings.currentClicks = record.clicks;
     state.settings.currentClicksAt = Date.now();
+    r.uses = (Number(r.uses) || 0) + 1;
+    state.justAddedBrewId = record.id;
     state.recipeTimerSec = 0;
     state.quick = null;
     saveData();

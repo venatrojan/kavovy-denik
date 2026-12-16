@@ -36,6 +36,8 @@ const state = {
   baristaLoading: false,
   confirmCb: null,
   compare: { a: '', b: '' },
+  brewMoreOpen: false,
+  justAddedBrewId: '',
   quick: null,
   statsPeriod: 'year'
 };
@@ -112,7 +114,11 @@ function saveTopScroll() {
   }
 }
 
+// Směr přechodu pro animaci obrazovky: push (dopředu), pop (zpět), fade (záložky)
+let navDirection = 'fade';
+
 function pushRoute(view, params) {
+  navDirection = 'push';
   stopAllTimers();
   saveTopScroll();
   navStack.push({ view, params: params || {}, scrollY: 0 });
@@ -123,6 +129,7 @@ function pushRoute(view, params) {
 
 // Nahradí aktuální obrazovku (bez nového záznamu v historii)
 function replaceRoute(view, params) {
+  navDirection = 'push';
   stopAllTimers();
   navStack[navStack.length - 1] = { view, params: params || {}, scrollY: 0 };
   try { window.history.replaceState({ idx: navStack.length - 1 }, ''); } catch (e) {}
@@ -131,6 +138,7 @@ function replaceRoute(view, params) {
 }
 
 function switchRoot(view) {
+  navDirection = 'fade';
   stopAllTimers();
   navStack = [{ view, params: {}, scrollY: 0, subTab: view === 'coffees' ? state.coffeeTab : null }];
   try { window.history.replaceState({ idx: 0 }, ''); } catch (e) {}
@@ -140,6 +148,7 @@ function switchRoot(view) {
 
 // Skutečný krok zpět o jednu obrazovku
 function popRoute() {
+  navDirection = 'pop';
   stopAllTimers();
   if (navStack.length <= 1) return;
   navStack.pop();

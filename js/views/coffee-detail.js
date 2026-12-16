@@ -143,7 +143,7 @@ function renderCoffeeDetailView(coffeeId) {
         ` : brews.map(b => {
           const bal = BALANCE_MAP[String(b.balance ?? 0)]?.label || 'Vyvážené';
           return `
-            <article class="card stack-12">
+            <article class="card stack-12 ${b.id === state.justAddedBrewId ? 'just-added' : ''}">
               <div class="row-between">
                 <h4 class="t-title">${esc(b.method)}${b.favorite ? ' vítězný' : ''}</h4>
                 <span class="t-body t-bold">${esc(relDay(b.createdAt))}</span>
@@ -172,6 +172,7 @@ function renderCoffeeDetailView(coffeeId) {
 }
 
 function bindCoffeeDetailView(coffeeId) {
+  state.justAddedBrewId = ''; // animace „naskočení“ jen jednou
   const c = state.coffees.find(x => x.id === coffeeId);
   if (!c) return;
 

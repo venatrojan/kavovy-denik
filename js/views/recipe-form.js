@@ -69,13 +69,18 @@ function bindRecipeFormView(recipeId) {
     const existing = recipeId ? state.recipes.find(x => x.id === recipeId) : null;
     const method = document.getElementById('rfMethod').value;
     const lines = document.getElementById('rfSteps').value.split('\n').map(l => l.trim()).filter(Boolean);
+    // Postelův zákon: přijme „0:40 | 150 | Dolít“ i „0:40 150 g Dolít“ nebo „0:40 - 150 - Dolít“
     const steps = lines.map(line => {
-      const parts = line.split('|').map(p => p.trim());
-      return {
-        timeSec: parseTimeInput(parts[0] || '0'),
-        targetG: parseInt(parts[1], 10) || 0,
-        text: parts[2] || line
-      };
+      if (line.includes('|')) {
+        const parts = line.split('|').map(p => p.trim());
+        return { timeSec: parseTimeInput(parts[0] || '0'), targetG: parseInt(parts[1], 10) || 0, text: parts[2] || line };
+      }
+      const m = line.match(/^(\d+[:.,]\d{1,2}|\d+\s*s)\s*[-–]?\s*(\d+)\s*g?\s*[-–]?\s*(.*)$/i);
+      if (m) {
+        const t = parseTimeInput(m[1]);
+        return { timeSec: t, targetG: parseInt(m[2], 10) || 0, text: m[3] ? (formatTime(t).replace(/^0/, '') + ' ' + m[3]) : line };
+      }
+      return { timeSec: parseTimeInput(line.split(' ')[0]), targetG: 0, text: line };
     });
     const name = document.getElementById('rfName').value.trim();
     const item = {

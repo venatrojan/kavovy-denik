@@ -30,6 +30,11 @@ function render() {
   document.getElementById('headerTitle').textContent = titles[route.view] || 'Kávový Deník';
 
   const root = document.getElementById('viewRoot');
+  // Animace jen při změně obrazovky, ne při každém překreslení
+  const screenKey = navStack.length + ':' + route.view + ':' + JSON.stringify(route.params || {}).slice(0, 200);
+  const changed = screenKey !== render._lastKey;
+  render._lastKey = screenKey;
+  root.classList.remove('view-enter-push', 'view-enter-pop', 'view-enter-fade');
   switch (route.view) {
     case 'coffees':      root.innerHTML = renderCoffeesView(); bindCoffeesView(); break;
     case 'coffeeDetail': root.innerHTML = renderCoffeeDetailView(route.params.coffeeId); bindCoffeeDetailView(route.params.coffeeId); break;
@@ -42,6 +47,10 @@ function render() {
     case 'stats':        root.innerHTML = renderStatsView(); bindStatsView(); break;
     case 'barista':      root.innerHTML = renderBaristaView(route.params.coffeeId); bindBaristaView(route.params.coffeeId); break;
     case 'settings':     root.innerHTML = renderSettingsView(); bindSettingsView(); break;
-    default:             switchRoot('coffees');
+    default:             switchRoot('coffees'); return;
+  }
+  if (changed) {
+    void root.offsetWidth; // restart animace
+    root.classList.add('view-enter-' + navDirection);
   }
 }

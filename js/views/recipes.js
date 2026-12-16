@@ -11,7 +11,7 @@ function renderRecipesView() {
       </section>
 
       <div class="stack-12">
-        ${state.recipes.map(r => `
+        ${recipesByUse().map(r => `
           <article class="card stack-12">
             <div class="t-hero">${r.dose} g / ${r.water} g</div>
             <h2 class="t-title">${esc(r.name)}</h2>

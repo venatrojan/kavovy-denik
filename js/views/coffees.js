@@ -186,6 +186,7 @@ function bindCoffeesView() {
     setCurrentClicks(base + delta);
     if (clicksInput) clicksInput.value = getCurrentClicks();
     showClicks();
+    popEl(clicksInput);
   };
   document.getElementById('homeClicksMinus')?.addEventListener('click', () => bumpClicks(-1));
   document.getElementById('homeClicksPlus')?.addEventListener('click', () => bumpClicks(1));
@@ -199,8 +200,9 @@ function bindCoffeesView() {
       e.stopPropagation();
       const c = state.coffees.find(x => x.id === btn.dataset.bought);
       if (!c) return;
-      markBought(c);
-      render();
+      const card = btn.closest('[data-wish-id]');
+      if (card) card.classList.add('fly-away'); // káva odletí po oblouku
+      setTimeout(() => { markBought(c); render(); }, card ? 360 : 0);
     });
   });
 

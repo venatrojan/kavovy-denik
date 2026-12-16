@@ -819,3 +819,127 @@ input[type="range"]::-moz-range-thumb {
 .wish-card.dragging { opacity: 0.6; transform: scale(0.98); }
 
 .hidden { display: none !important; }
+
+/* ==================== POHYB A ZPĚTNÁ VAZBA ====================
+   Principy animace: squash & stretch, anticipace, slow in/out, follow through,
+   rychlé časování (pod 400 ms), přehnaná zpětná vazba. Jen transform/opacity. */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);      /* slow out: rychlý start, měkký dojezd */
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);        /* slow in: na odchod */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* follow through: lehký přejezd a návrat */
+  --t-fast: 90ms;
+  --t-med: 220ms;
+  --t-slow: 420ms;
+}
+
+/* Squash & stretch: při stisku se tlačítko zmáčkne (níž a širší), po puštění pruží zpět */
+.btn, .chip, .seg-btn, .nav-btn, .stepper-btn, .btn-icon, .card-click, .drag-handle {
+  transition:
+    transform var(--t-med) var(--ease-spring),
+    background-color var(--t-fast) linear,
+    border-color var(--t-fast) linear,
+    color var(--t-fast) linear;
+  will-change: transform;
+}
+.btn:active, .chip:active, .seg-btn:active, .nav-btn:active,
+.stepper-btn:active, .btn-icon:active, .btn-primary:active, .btn-sec-on-light:active,
+.btn-sec-on-dark:active, .btn-link-accent:active, .btn-link-on-light:active, .btn-danger:active {
+  transform: translateY(2px) scale(1.03, 0.92);
+  transition-duration: var(--t-fast);
+  transition-timing-function: var(--ease-out);
+}
+.card-click:active {
+  transform: translateY(2px) scale(0.985, 0.97);
+  transition-duration: var(--t-fast);
+}
+.btn:disabled:active { transform: none; }
+
+/* Solid drawing: hlavní tlačítko má „klávesu“ – spodní hranu, která se při stisku zamáčkne (bez stínu) */
+.btn-primary { border-bottom: 4px solid var(--accent-pressed); }
+.btn-primary:active { border-bottom-width: 2px; }
+
+/* Fittsův zákon: větší dotykové plochy u vedlejších akcí */
+.btn-link-accent, .btn-link-on-light { min-height: 48px; padding: 12px 16px; }
+input[type="range"]::-webkit-slider-thumb { width: 32px; height: 32px; }
+input[type="range"]::-moz-range-thumb { width: 32px; height: 32px; }
+input[type="range"] { height: 12px; margin: 12px 0; }
+
+/* Staging: přechod mezi obrazovkami podle směru (dopředu zprava, zpět zleva, záložky jen prolnutí) */
+@keyframes view-in-push { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes view-in-pop  { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+@keyframes view-in-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.view-enter-push { animation: view-in-push var(--t-med) var(--ease-out) both; }
+.view-enter-pop  { animation: view-in-pop var(--t-med) var(--ease-out) both; }
+.view-enter-fade { animation: view-in-fade var(--t-med) var(--ease-out) both; }
+
+/* Secondary action / follow through: karty dobíhají postupně za sebou */
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+.view-enter-push > * > *, .view-enter-pop > * > *, .view-enter-fade > * > * {
+  animation: rise-in var(--t-slow) var(--ease-out) both;
+}
+.view-enter-push > * > *:nth-child(2), .view-enter-pop > * > *:nth-child(2), .view-enter-fade > * > *:nth-child(2) { animation-delay: 40ms; }
+.view-enter-push > * > *:nth-child(3), .view-enter-pop > * > *:nth-child(3), .view-enter-fade > * > *:nth-child(3) { animation-delay: 80ms; }
+.view-enter-push > * > *:nth-child(4), .view-enter-pop > * > *:nth-child(4), .view-enter-fade > * > *:nth-child(4) { animation-delay: 120ms; }
+.view-enter-push > * > *:nth-child(n+5), .view-enter-pop > * > *:nth-child(n+5), .view-enter-fade > * > *:nth-child(n+5) { animation-delay: 160ms; }
+
+/* Slow in & slow out: progress bar se rozjede od nuly a měkce dojede */
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.progress-fill { transform-origin: left center; animation: grow-x 600ms var(--ease-out) 120ms both; }
+
+/* Přehnaná zpětná vazba: číslo „poskočí“, když se změní */
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.18, 0.9); } 70% { transform: scale(0.96, 1.06); } 100% { transform: scale(1); } }
+.pop { display: inline-block; animation: pop 320ms var(--ease-out); }
+/* Vybraný štítek poskočí */
+.chip.selected { animation: pop 280ms var(--ease-out); }
+
+/* Nově uložený pokus naskočí s přejezdem */
+@keyframes land { 0% { opacity: 0; transform: translateY(-16px) scale(0.94); } 60% { opacity: 1; transform: translateY(3px) scale(1.02, 0.97); } 100% { transform: none; } }
+.just-added { animation: land 480ms var(--ease-out) both; }
+
+/* Anticipace: krok nálevu se 3 s předem „nadechne“, při nálevu poskočí */
+@keyframes nudge { 0%, 100% { transform: none; } 30% { transform: translateX(-4px); } 60% { transform: translateX(3px); } }
+.step-item.upcoming { animation: nudge 360ms var(--ease-out) 2; border-color: var(--accent); }
+.step-item.current { animation: pop 360ms var(--ease-out); }
+
+/* Toast přiletí po oblouku a dopruží */
+@keyframes toast-in {
+  0% { opacity: 0; transform: translateX(-50%) translate(-24px, 24px) rotate(-4deg) scale(0.9); }
+  60% { opacity: 1; transform: translateX(-50%) translate(4px, -4px) rotate(1deg) scale(1.03); }
+  100% { opacity: 1; transform: translateX(-50%); }
+}
+.toast.show { animation: toast-in 380ms var(--ease-out) both; }
+
+/* Wishlist: koupená káva odletí po oblouku */
+@keyframes fly-arc {
+  0% { transform: none; opacity: 1; }
+  40% { transform: translate(40px, -24px) rotate(4deg) scale(0.96); opacity: 1; }
+  100% { transform: translate(140px, 60px) rotate(10deg) scale(0.6); opacity: 0; }
+}
+.fly-away { animation: fly-arc 380ms var(--ease-in) forwards; pointer-events: none; }
+
+/* Doherty: barista odpovídá – okamžitý indikátor */
+@keyframes dot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+.typing { display: inline-flex; gap: 4px; align-items: center; }
+.typing span { width: 8px; height: 8px; border-radius: var(--r); background-color: var(--light); animation: dot 1s var(--ease-out) infinite; }
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+
+/* Fitts: hlavní akce formuláře je vždy na dosah palce */
+.sticky-action {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  margin: 0 -16px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background-color: var(--dark);
+  border-top: 2px solid var(--dark-elev);
+}
+
+/* Jakob: přejetí od levého okraje = zpět (jako v iOS) */
+#viewRoot.swiping { transition: none; }
+#viewRoot.swipe-release { transition: transform var(--t-med) var(--ease-spring), opacity var(--t-med) linear; }
+
+/* Kdo má v systému omezený pohyb, animace nedostane */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0ms !important; }
+}

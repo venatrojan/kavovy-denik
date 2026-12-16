@@ -234,11 +234,12 @@ function renderBaristaView(coffeeId) {
           ${state.baristaMessages.map(m => `
             <div class="chat-bubble ${m.role === 'user' ? 'chat-user' : 'chat-model'}">${esc(m.text)}</div>
           `).join('')}
+          ${state.baristaLoading ? '<div class="chat-bubble chat-model" aria-label="Barista píše"><span class="typing"><span></span><span></span><span></span></span></div>' : ''}
         </div>` : ''}
 
       <div class="row-wrap">
         ${baristaQuickQuestions(coffeeId).map(q => `
-          <button type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;" data-quick-q="${esc(q)}" ${state.baristaLoading ? 'disabled' : ''}>${esc(q)}</button>
+          <button type="button" class="btn btn-sec-on-dark" data-quick-q="${esc(q)}" ${state.baristaLoading ? 'disabled' : ''}>${esc(q)}</button>
         `).join('')}
       </div>
 
@@ -298,6 +299,7 @@ async function sendBaristaQuestion(coffeeId, text) {
 
   state.baristaLoading = true;
   render();
+  document.querySelector('.typing')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 
   const apiKey = state.settings.geminiApiKey.trim();
   const primaryModel = (state.settings.geminiModel || DEFAULT_MODEL).trim() || DEFAULT_MODEL;

@@ -197,7 +197,7 @@ function renderBrewFormView(params) {
       <section class="card-dark stack-12">
         <h2 class="t-title t-crisp">Načíst nastavení z receptu</h2>
         <div class="row-wrap">
-          ${state.recipes.map(r => `
+          ${recipesByUse().map(r => `
             <button type="button" class="chip ${d.selectedRecipeId === r.id ? 'selected' : ''}" data-preset-recipe="${esc(r.id)}">
               ${esc(r.shortName || r.name)}
             </button>
@@ -263,34 +263,6 @@ function renderBrewFormView(params) {
         </div>
       </div>
 
-      <!-- Built-in Mini Timer -->
-      <div class="card-dark row-between">
-        <span id="bfMiniTimerDisplay" class="t-mono t-bold t-crisp">${formatTime(state.brewTimerSec)}</span>
-        <div class="row gap-8">
-          <button id="bfTimerToggle" type="button" class="btn btn-link-accent">${state.brewTimerRunning ? 'Pauza' : 'Stopky'}</button>
-          <button id="bfTimerReset" type="button" class="btn btn-sec-on-dark" style="min-height:40px;padding:8px 12px;">Reset</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label class="field-label" for="bfWaterType">Voda</label>
-        <input id="bfWaterType" type="text" class="input" list="bfWaterList" value="${esc(d.waterType || '')}" placeholder="např. filtrovaná, Aqua Carpatica">
-        <datalist id="bfWaterList">${knownWaterTypes().map(w => `<option value="${esc(w)}"></option>`).join('')}</datalist>
-      </div>
-
-      <!-- RDT / Milk Toggle -->
-      ${isEsp ? `
-        <label class="check-row">
-          <span class="t-body">Nápoj s mlékem</span>
-          <input id="bfMilk" type="checkbox" ${d.milk ? 'checked' : ''}>
-        </label>
-      ` : `
-        <label class="check-row">
-          <span class="t-body">Použito RDT (kapka vody před mletím)</span>
-          <input id="bfRdt" type="checkbox" ${d.rdt ? 'checked' : ''}>
-        </label>
-      `}
-
       <!-- Rating 1-10 -->
       <div class="card stack-8">
         <div class="row-between">
@@ -332,20 +304,54 @@ function renderBrewFormView(params) {
         </div>
       </div>
 
-      <!-- Favorite Toggle -->
-      <label class="check-row">
-        <span class="t-body">Označit jako vítězný recept</span>
-        <input id="bfFav" type="checkbox" ${d.favorite ? 'checked' : ''}>
-      </label>
-
       <!-- Notes -->
       <div class="field">
         <label class="field-label" for="bfNote">Poznámka</label>
         <textarea id="bfNote" class="textarea" placeholder="Jak chutnala, postup zalévání...">${esc(d.note)}</textarea>
       </div>
 
-      <!-- Single Main Button -->
-      <button type="submit" class="btn btn-primary btn-full">Uložit pokus</button>
+      <!-- Hickův zákon: méně častá nastavení schovaná, ať formulář nezahlcuje -->
+      <button id="bfMoreToggle" type="button" class="btn btn-sec-on-dark btn-full" aria-expanded="${state.brewMoreOpen ? 'true' : 'false'}">${state.brewMoreOpen ? 'Skrýt další nastavení' : 'Další nastavení: stopky, voda, RDT, vítězný'}</button>
+      <div id="bfMore" class="stack-20 ${state.brewMoreOpen ? '' : 'hidden'}">
+        <!-- Built-in Mini Timer -->
+        <div class="card-dark row-between">
+          <span id="bfMiniTimerDisplay" class="t-mono t-bold t-crisp">${formatTime(state.brewTimerSec)}</span>
+          <div class="row gap-8">
+            <button id="bfTimerToggle" type="button" class="btn btn-link-accent">${state.brewTimerRunning ? 'Pauza' : 'Stopky'}</button>
+            <button id="bfTimerReset" type="button" class="btn btn-sec-on-dark">Reset</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="bfWaterType">Voda</label>
+          <input id="bfWaterType" type="text" class="input" list="bfWaterList" value="${esc(d.waterType || '')}" placeholder="např. filtrovaná, Aqua Carpatica">
+          <datalist id="bfWaterList">${knownWaterTypes().map(w => `<option value="${esc(w)}"></option>`).join('')}</datalist>
+        </div>
+
+        <!-- RDT / Milk Toggle -->
+        ${isEsp ? `
+          <label class="check-row">
+            <span class="t-body">Nápoj s mlékem</span>
+            <input id="bfMilk" type="checkbox" ${d.milk ? 'checked' : ''}>
+          </label>
+        ` : `
+          <label class="check-row">
+            <span class="t-body">Použito RDT (kapka vody před mletím)</span>
+            <input id="bfRdt" type="checkbox" ${d.rdt ? 'checked' : ''}>
+          </label>
+        `}
+
+        <!-- Favorite Toggle -->
+        <label class="check-row">
+          <span class="t-body">Označit jako vítězný recept</span>
+          <input id="bfFav" type="checkbox" ${d.favorite ? 'checked' : ''}>
+        </label>
+      </div>
+
+      <!-- Fittsův zákon: uložení je vždy dole na dosah palce -->
+      <div class="sticky-action">
+        <button type="submit" class="btn btn-primary btn-full">Uložit pokus</button>
+      </div>
     </form>
   `;
 }
@@ -374,6 +380,12 @@ function bindBrewFormView() {
   });
 
   document.getElementById('bfCoffee')?.addEventListener('change', e => { d.coffeeId = e.target.value; render(); });
+  document.getElementById('bfMoreToggle')?.addEventListener('click', e => {
+    state.brewMoreOpen = !state.brewMoreOpen;
+    document.getElementById('bfMore').classList.toggle('hidden', !state.brewMoreOpen);
+    e.currentTarget.textContent = state.brewMoreOpen ? 'Skrýt další nastavení' : 'Další nastavení: stopky, voda, RDT, vítězný';
+    e.currentTarget.setAttribute('aria-expanded', state.brewMoreOpen ? 'true' : 'false');
+  });
   document.getElementById('bfWaterType')?.addEventListener('input', e => { d.waterType = e.target.value; });
   document.getElementById('bfApplySug')?.addEventListener('click', () => {
     const route = currentRoute();
@@ -412,11 +424,13 @@ function bindBrewFormView() {
     d.clicks = Math.max(1, (parseInt(d.clicks, 10) || 1) - 1);
     document.getElementById('bfClicks').value = d.clicks;
     updateLive();
+    popEl(document.getElementById('bfHeroClicks'));
   });
   document.getElementById('bfClicksPlus')?.addEventListener('click', () => {
     d.clicks = Math.min(40, (parseInt(d.clicks, 10) || 0) + 1);
     document.getElementById('bfClicks').value = d.clicks;
     updateLive();
+    popEl(document.getElementById('bfHeroClicks'));
   });
   document.getElementById('bfTemp')?.addEventListener('input', e => { d.temp = parseInt(e.target.value, 10) || 0; });
   document.getElementById('bfTime')?.addEventListener('input', e => { d.timeSec = parseTimeInput(e.target.value); });
@@ -432,8 +446,8 @@ function bindBrewFormView() {
     if (r && Number(r.value) !== d.rating) r.value = d.rating;
   };
   document.getElementById('bfRating')?.addEventListener('input', e => setRating(parseFloat(e.target.value)));
-  document.getElementById('bfRatingMinus')?.addEventListener('click', () => setRating(d.rating - 0.1));
-  document.getElementById('bfRatingPlus')?.addEventListener('click', () => setRating(d.rating + 0.1));
+  document.getElementById('bfRatingMinus')?.addEventListener('click', () => { setRating(d.rating - 0.1); popEl(document.getElementById('bfRatingVal')); });
+  document.getElementById('bfRatingPlus')?.addEventListener('click', () => { setRating(d.rating + 0.1); popEl(document.getElementById('bfRatingVal')); });
 
   document.getElementById('bfBalance')?.addEventListener('input', e => {
     d.balance = parseInt(e.target.value, 10);
@@ -540,7 +554,11 @@ function bindBrewFormView() {
       if (coffee.status === 'resting') coffee.status = 'active';
       state.settings.currentClicks = record.clicks; // mlýnek zůstal na těchhle klicích
       state.settings.currentClicksAt = Date.now();
+      // četnost použití receptu (recepty se pak řadí podle toho)
+      const usedRecipe = state.recipes.find(r => r.id === d.selectedRecipeId);
+      if (usedRecipe) usedRecipe.uses = (Number(usedRecipe.uses) || 0) + 1;
     }
+    state.justAddedBrewId = record.id;
 
     const wasEdit = !!d.brewId;
     state.brewDraft = null;

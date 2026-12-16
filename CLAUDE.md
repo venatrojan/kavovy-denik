@@ -44,6 +44,18 @@ Celé UI je česky.
 - **Desetinná čárka** všude (`fmtNum`, `fmtG`).
 - **Informace neoddělovat tečkami „·“** – vedle sebe přes `metaRow()` (mezera), parametry v mřížce `tilesHtml()`.
 
+## Pohyb a UX zákony (dodržovat u nových prvků)
+- Animace jen přes `transform`/`opacity`, krátké (90–420 ms, pod Doherty prahem 400 ms), křivky
+  `--ease-out` (příjezd), `--ease-in` (odjezd), `--ease-spring` (dojezd s přejezdem). `prefers-reduced-motion` je vypíná.
+- Stisk = squash & stretch (`scale(1.03, 0.92)`), puštění pruží zpět. Hlavní tlačítko má spodní hranu jako klávesa (ne stín).
+- Přechod obrazovek podle směru (`navDirection`: push/pop/fade), karty dobíhají postupně. Animuje se jen při změně obrazovky.
+- Zpětná vazba: `popEl(el)` při změně čísla, `.just-added` u nově uloženého, anticipace kroku 3 s před nálevem.
+- Fitts: dotykové plochy min. 48 px, hlavní akce dlouhých formulářů v `.sticky-action` dole.
+- Hick/Miller: méně častá pole schovat (např. „Další nastavení“ ve formuláři pokusu), nabídky po skupinách do ~7.
+- Postel: vstupy tolerantní (čas `2:30`/`2.30`/`2m30s`/`150`, kroky receptu i bez `|`).
+- Jakob: v appce z plochy přejetí od levého okraje = zpět.
+- Frekvence: recepty řazené podle použití (`uses`), nejčastější akce nahoře/na dosah.
+
 ## Data a synchronizace
 - Firestore dokument `users/{uid}`, pravidla omezená na vlastní uid. Zápis celého stavu (`set` s `merge`).
 - `cloudLoaded`: na novém zařízení se nic nepushne, dokud nedorazí první snímek z cloudu.
