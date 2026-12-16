@@ -851,7 +851,7 @@
       </button>
       <button type="button" class="nav-btn" data-root="barista">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>Barista</span>
+        <span>Profil</span>
       </button>
     </div>
   </nav>
@@ -2152,7 +2152,7 @@
         recipeDetail: 'Stopky a postup',
         recipeForm: route.params?.recipeId ? 'Upravit recept' : 'Nový recept',
         stats: 'Přehled',
-        barista: route.params?.coffeeId ? 'Barista' : 'Barista',
+        barista: route.params?.coffeeId ? 'Barista' : 'Profil',
         settings: 'Nastavení'
       };
       document.getElementById('headerTitle').textContent = titles[route.view] || 'Kávový Deník';
@@ -3682,25 +3682,10 @@
           </section>`;
       } else {
         const p = computeProfile();
-        const topProc = p.processes[0];
         const kavy = n => czPlural(n, 'káva', 'kávy', 'káv');
         top = `
-          <section class="card stack-8">
-            <span class="t-body t-bold">Nejvíc ti chutná</span>
-            <h2 class="t-hero-ui">${topProc ? esc(topProc.key) : 'Zatím málo dat'}</h2>
-            ${topProc ? metaRow(['průměr ' + fmtNum(topProc.avg), topProc.n + ' ' + kavy(topProc.n), p.brewCount + ' pokusů celkem']) : '<p class="t-body">Zapiš pár pokusů a profil se sám spočítá.</p>'}
-          </section>
-          ${p.tags.length ? `
-            <section class="card-dark stack-8">
-              <h3 class="t-title t-crisp">Tóny u pokusů 8,5+</h3>
-              ${p.tags.map(t => `
-                <div class="row-between">
-                  <span class="t-body t-bold t-crisp">${esc(t.key)}</span>
-                  <span class="t-mono">${t.n}×</span>
-                </div>`).join('')}
-            </section>` : ''}
-`;
-        details = `
+          ${!p.processes.length ? '<div class="card-dark t-body">Zapiš pár pokusů a profil se sám spočítá.</div>' : ''}
+
           ${profileRows('Zpracování', p.processes, kavy)}
           ${profileRows('Země', p.countries, kavy)}
           ${profileRows('Pražírny', p.roasteries, kavy)}
@@ -3732,7 +3717,6 @@
             <button id="baristaSendBtn" type="submit" class="btn btn-primary btn-full" ${state.baristaLoading ? 'disabled' : ''}>${state.baristaLoading ? 'Barista přemýšlí...' : 'Odeslat dotaz'}</button>
           </form>
 
-          ${details ? `<h3 class="t-title t-crisp" style="padding-top:8px;">Podrobně podle hodnocení</h3>${details}` : ''}
         </div>
       `;
     }
