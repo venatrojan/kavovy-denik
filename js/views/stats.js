@@ -34,7 +34,7 @@ function renderStatsView() {
   }));
 
   const seg = `
-    <div class="seg-bar">
+    <div class="seg-bar" data-seg="statsPeriod" style="--n:3;--i:${Math.max(0, ['all', 'year', 'month'].indexOf(period))}">
       <button type="button" class="seg-btn ${period === 'all' ? 'active' : ''}" data-period="all">Celkem</button>
       <button type="button" class="seg-btn ${period === 'year' ? 'active' : ''}" data-period="year">${now.getFullYear()}</button>
       <button type="button" class="seg-btn ${period === 'month' ? 'active' : ''}" data-period="month">${monthName.charAt(0).toUpperCase() + monthName.slice(1)}</button>

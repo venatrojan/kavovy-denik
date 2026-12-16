@@ -67,12 +67,34 @@ function recipesByUse() {
     .map(x => x.r);
 }
 
-// Přehnaná zpětná vazba: prvek krátce poskočí
+const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Zpětná vazba při změně čísla: jemné „ťuknutí“. Web Animations API se dá přerušit,
+// takže rychlé klikání na +/− necuká (keyframes by začínaly pokaždé od nuly).
 function popEl(el) {
-  if (!el) return;
-  el.classList.remove('pop');
-  void el.offsetWidth;
-  el.classList.add('pop');
+  if (!el || !el.animate || prefersReducedMotion()) return;
+  if (el._pop) el._pop.cancel();
+  el._pop = el.animate(
+    [{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
+    { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+  );
+}
+
+// Segmentové přepínače: pilulka dojede z minulé pozice na novou
+const segPrev = {};
+function initSegBars() {
+  document.querySelectorAll('.seg-bar[data-seg]').forEach(bar => {
+    const key = bar.dataset.seg;
+    const next = Number(bar.style.getPropertyValue('--i')) || 0;
+    const prev = segPrev[key];
+    segPrev[key] = next;
+    if (prev === undefined || prev === next) return;
+    bar.classList.add('no-anim');
+    bar.style.setProperty('--i', prev);
+    void bar.offsetWidth;
+    bar.classList.remove('no-anim');
+    bar.style.setProperty('--i', next);
+  });
 }
 
 function daysSince(dateStr) {
@@ -225,9 +247,7 @@ function formatDate(iso) {
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
-  el.classList.remove('show');
-  void el.offsetWidth; // ať animace naskočí i u dalšího toastu hned po sobě
-  el.classList.add('show');
+  el.classList.add('show'); // už viditelný toast jen změní text a prodlouží se (bez blikání)
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }

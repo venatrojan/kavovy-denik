@@ -49,8 +49,9 @@ function render() {
     case 'settings':     root.innerHTML = renderSettingsView(); bindSettingsView(); break;
     default:             switchRoot('coffees'); return;
   }
-  if (changed) {
+  if (changed && !prefersReducedMotion()) {
     void root.offsetWidth; // restart animace
     root.classList.add('view-enter-' + navDirection);
   }
+  initSegBars();
 }

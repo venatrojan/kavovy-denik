@@ -66,7 +66,7 @@ function renderCoffeesView() {
       ${hero}
       ${grinderCard}
 
-      <div class="seg-bar">
+      <div class="seg-bar" data-seg="coffeeTab" style="--n:4;--i:${Math.max(0, ['active', 'resting', 'archived', 'wishlist'].indexOf(state.coffeeTab))}">
         <button type="button" class="seg-btn ${state.coffeeTab === 'active' ? 'active' : ''}" data-ctab="active">Mlýnek</button>
         <button type="button" class="seg-btn ${state.coffeeTab === 'resting' ? 'active' : ''}" data-ctab="resting">Odpočívá</button>
         <button type="button" class="seg-btn ${state.coffeeTab === 'archived' ? 'active' : ''}" data-ctab="archived">Archiv</button>
@@ -202,7 +202,7 @@ function bindCoffeesView() {
       if (!c) return;
       const card = btn.closest('[data-wish-id]');
       if (card) card.classList.add('fly-away'); // káva odletí po oblouku
-      setTimeout(() => { markBought(c); render(); }, card ? 360 : 0);
+      setTimeout(() => { markBought(c); render(); }, card ? 240 : 0);
     });
   });
 

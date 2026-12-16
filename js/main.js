@@ -48,14 +48,15 @@ document.addEventListener('visibilitychange', () => {
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   if (!standalone) return;
   const root = document.getElementById('viewRoot');
-  let startX = 0, startY = 0, dx = 0, tracking = false, swiping = false;
+  let startX = 0, startY = 0, startT = 0, dx = 0, tracking = false, swiping = false;
 
   document.addEventListener('touchstart', e => {
-    if (navStack.length <= 1 || e.touches.length !== 1) return;
+    if (e.touches.length !== 1) { tracking = false; return; } // druhý prst = konec gesta
+    if (navStack.length <= 1) return;
     const t = e.touches[0];
     if (t.clientX > 24) return;
     tracking = true; swiping = false; dx = 0;
-    startX = t.clientX; startY = t.clientY;
+    startX = t.clientX; startY = t.clientY; startT = Date.now();
   }, { passive: true });
 
   document.addEventListener('touchmove', e => {
@@ -70,7 +71,10 @@ document.addEventListener('visibilitychange', () => {
     if (swiping) {
       e.preventDefault();
       // obrazovka jde za prstem (follow through)
-      root.style.transform = 'translateX(' + Math.max(0, dx * 0.9) + 'px)';
+      // za polovinou obrazovky přibývá odpor (tlumení místo tvrdé zarážky)
+      const half = window.innerWidth / 2;
+      const x = dx < half ? dx : half + (dx - half) * 0.35;
+      root.style.transform = 'translateX(' + Math.max(0, x) + 'px)';
       root.style.opacity = String(Math.max(0.4, 1 - dx / 600));
     }
   }, { passive: false });
@@ -79,7 +83,9 @@ document.addEventListener('visibilitychange', () => {
     if (!tracking) return;
     tracking = false;
     root.classList.remove('swiping');
-    if (swiping && dx > 90) {
+    // stačí i rychlý švih, nemusí se táhnout daleko
+    const velocity = dx / Math.max(1, Date.now() - startT);
+    if (swiping && (dx > 90 || (dx > 30 && velocity > 0.35))) {
       root.style.transform = '';
       root.style.opacity = '';
       goBack();

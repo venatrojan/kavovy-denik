@@ -218,7 +218,7 @@ function renderBrewFormView(params) {
       <!-- Method -->
       <div class="stack-8">
         <span class="field-label">Metoda</span>
-        <div class="seg-bar">
+        <div class="seg-bar" data-seg="brewMethod" style="--n:4;--i:${Math.max(0, ['V60', 'Termoska', 'Espresso', 'Cold Brew'].indexOf(d.method))}">
           ${['V60', 'Termoska', 'Espresso', 'Cold Brew'].map(m => `
             <button type="button" class="seg-btn ${d.method === m ? 'active' : ''}" data-bf-method="${m}">${m}</button>
           `).join('')}

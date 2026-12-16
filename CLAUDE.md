@@ -45,15 +45,21 @@ Celé UI je česky.
 - **Informace neoddělovat tečkami „·“** – vedle sebe přes `metaRow()` (mezera), parametry v mřížce `tilesHtml()`.
 
 ## Pohyb a UX zákony (dodržovat u nových prvků)
-- Animace jen přes `transform`/`opacity`, krátké (90–420 ms, pod Doherty prahem 400 ms), křivky
-  `--ease-out` (příjezd), `--ease-in` (odjezd), `--ease-spring` (dojezd s přejezdem). `prefers-reduced-motion` je vypíná.
-- Stisk = squash & stretch (`scale(1.03, 0.92)`), puštění pruží zpět. Hlavní tlačítko má spodní hranu jako klávesa (ne stín).
-- Přechod obrazovek podle směru (`navDirection`: push/pop/fade), karty dobíhají postupně. Animuje se jen při změně obrazovky.
-- Zpětná vazba: `popEl(el)` při změně čísla, `.just-added` u nově uloženého, anticipace kroku 3 s před nálevem.
+- Animovat jen `transform`/`opacity`. UI pod 300 ms; toast (400 ms `ease`) a dialog jsou výjimka.
+  Vstupy `--ease-out` (`cubic-bezier(0.23,1,0.32,1)`), pohyb po obrazovce `--ease-in-out`, gesta `--ease-drawer`.
+  **Nikdy `ease-in`, nikdy `transition: all`, nic z `scale(0)`** (nejmenší start `scale(0.95)` + opacity).
+- Často opakované věci (záložky, přepínání) skoro bez animace: záložky jen 150 ms prolnutí, bez staggeru.
+- Stisk = `scale(0.97)` (velké plochy `0.98`), 160 ms ease-out, bez přejezdu. Hlavní tlačítko má spodní hranu jako klávesa.
+- Dynamické věci přes **transitions nebo WAAPI** (přerušitelné), ne keyframes: toast, dialog, pilulka přepínače, `popEl()`.
+- Hover jen v `@media (hover: hover) and (pointer: fine)`.
+- Odchod rychlejší než příchod (dialog 260 → 150 ms, toast 400 → 200 ms).
+- Přechod obrazovek podle směru (`navDirection`: push/pop/fade), stagger 0/40/70/90 ms jen při otevření nové obrazovky.
+- Segmentové přepínače: `data-seg` + `--n`/`--i`, pilulka klouže (`initSegBars()` v `render()`).
+- `prefers-reduced-motion`: bez posunů a zmenšování, prolnutí barev zůstávají.
 - Fitts: dotykové plochy min. 48 px, hlavní akce dlouhých formulářů v `.sticky-action` dole.
 - Hick/Miller: méně častá pole schovat (např. „Další nastavení“ ve formuláři pokusu), nabídky po skupinách do ~7.
 - Postel: vstupy tolerantní (čas `2:30`/`2.30`/`2m30s`/`150`, kroky receptu i bez `|`).
-- Jakob: v appce z plochy přejetí od levého okraje = zpět.
+- Jakob: v appce z plochy přejetí od levého okraje = zpět (stačí i rychlý švih, za půlkou odpor).
 - Frekvence: recepty řazené podle použití (`uses`), nejčastější akce nahoře/na dosah.
 
 ## Data a synchronizace
