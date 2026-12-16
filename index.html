@@ -774,7 +774,7 @@
       flex-direction: column;
       gap: 4px;
       min-width: 0;
-      padding: 8px 12px;
+      padding: 8px;
       border-radius: var(--r);
       background-color: rgba(45, 31, 11, 0.12);
     }
@@ -789,7 +789,7 @@
       text-overflow: ellipsis;
     }
     .tile-value {
-      font-family: var(--font-mono);
+      font-family: var(--font-ui); /* užší než mono, čísla se vejdou */
       font-size: var(--fs-title);
       line-height: 28px;
       font-weight: 700;
@@ -3532,7 +3532,7 @@
       const cups = brews.length;
       // Dopité balíčky (zbývá 0 g) se počítají celé, i když nejsou zapsané všechny šálky.
       // Nezapsané gramy patří do období posledního pokusu s tou kávou.
-      let extraGrams = 0, extraCost = 0;
+      let extraGrams = 0, extraCost = 0, extraCups = 0;
       state.coffees.forEach(c => {
         const total = Number(c.weightTotal) || 0;
         const all = c.brews || [];
@@ -3544,6 +3544,9 @@
         const d = new Date(lastAt);
         if (isNaN(d.getTime()) || !pi.test(d)) return;
         extraGrams += missing;
+        // odhad nezapsaných šálků podle průměrné dávky u téhle kávy
+        const avgDose = logged / all.length || 16;
+        extraCups += Math.round(missing / avgDose);
         if (Number(c.price) > 0) extraCost += missing * c.price / total;
       });
       const grams = brews.reduce((sum, x) => sum + (Number(x.b.dose) || 0), 0) + extraGrams;
@@ -3551,7 +3554,9 @@
       const priced = brews.filter(x => Number(x.c.price) > 0 && Number(x.c.weightTotal) > 0);
       const loggedCost = priced.reduce((sum, x) => sum + (Number(x.b.dose) || 0) * x.c.price / x.c.weightTotal, 0);
       const cost = loggedCost + extraCost;
-      const cupCost = priced.length ? loggedCost / priced.length : null;
+      // cena šálku = vypitá káva / všechny šálky (i odhadnuté)
+      const totalCups = cups + extraCups;
+      const cupCost = cost > 0 ? cost / totalCups : null;
       const coffeeIds = [...new Set(brews.map(x => x.c.id))];
       const unpriced = coffeeIds.filter(id => { const c = state.coffees.find(x => x.id === id); return !(Number(c.price) > 0); }).length;
       const caffeineG = grams * 10 / 1000;
@@ -3579,16 +3584,16 @@
 
           <section class="card stack-12">
             <span class="t-body t-bold">Uvařeno ${esc(pi.label)}</span>
-            <div class="t-hero">${n(cups, 'šálek', 'šálky', 'šálků')}</div>
+            <div class="t-hero">${n(totalCups, 'šálek', 'šálky', 'šálků')}</div>
             ${tilesHtml([
               ['Průměr', fmtNum(avg)],
-              ['Káva', grams >= 1000 ? fmtNum(grams / 1000) + ' kg' : Math.round(grams) + ' g'],
+              grams >= 1000 ? ['Káva kg', fmtNum(grams / 1000)] : ['Káva g', String(Math.round(grams))],
               ['Druhů', String(coffeeIds.length)],
-              ['Vypito za', cost > 0 ? Math.round(cost) + ' Kč' : '—'],
-              ['Šálek', cupCost !== null ? Math.round(cupCost) + ' Kč' : '—'],
-              ['Kofein', fmtNum(caffeineG) + ' g']
+              ['Útrata Kč', cost > 0 ? Math.round(cost).toLocaleString('cs-CZ') : '—'],
+              ['Šálek Kč', cupCost !== null ? String(Math.round(cupCost)) : '—'],
+              ['Kofein g', fmtNum(caffeineG)]
             ])}
-            ${extraGrams ? `<p class="t-body">Spotřeba počítá dopité balíčky celé, včetně ${Math.round(extraGrams)} g z nezapsaných šálků.</p>` : ''}
+            ${extraCups ? `<p class="t-body">Z toho ${cups} zapsaných a ~${extraCups} odhadem z dopitých balíčků (${Math.round(extraGrams)} g podle průměrné dávky u každé kávy). Průměrná známka je jen ze zapsaných.</p>` : ''}
             ${unpriced ? `<p class="t-body">Cena chybí u ${n(unpriced, 'kávy', 'káv', 'káv')}, do útraty se nepočítá. Doplníš ji přes Upravit kávu.</p>` : ''}
           </section>
 
