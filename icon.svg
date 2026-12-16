@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#2d1f0b"/>
+  <!-- okraj dripperu -->
+  <rect x="196" y="214" width="632" height="64" rx="32" fill="#A290CF"/>
+  <!-- kužel V60 -->
+  <path d="M236 290 L788 290 L600 600 Q592 614 576 614 L448 614 Q432 614 424 600 Z" fill="#A290CF"/>
+  <!-- spirálová žebra -->
+  <g stroke="#2d1f0b" stroke-width="26" stroke-linecap="round" fill="none">
+    <path d="M330 330 L470 570"/>
+    <path d="M460 330 L548 520"/>
+    <path d="M590 330 L622 410"/>
+  </g>
+  <!-- základna -->
+  <rect x="344" y="640" width="336" height="48" rx="24" fill="#A290CF"/>
+  <!-- kapka -->
+  <path d="M512 730 C512 730 444 812 444 852 C444 890 474 918 512 918 C550 918 580 890 580 852 C580 812 512 730 512 730 Z" fill="#703CF2"/>
+</svg>

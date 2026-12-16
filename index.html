@@ -9,6 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="Kávový Deník">
   <meta name="theme-color" content="#2d1f0b">
   <title>Kávový Deník</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
 
   <!-- Typography: Schibsted Grotesk (UI) + Azeret Mono (čísla), obě s plnou češtinou -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -970,55 +973,23 @@
 
     // ==================== 2. DYNAMIC PWA ICON & MANIFEST ====================
     (function setupPWA() {
+      // Ikony jsou soubory v repozitáři (apple-touch-icon.png, icon-192.png, icon-512.png)
       try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 180;
-        canvas.height = 180;
-        const ctx = canvas.getContext('2d');
-
-        // Solid #2d1f0b background
-        ctx.fillStyle = '#2d1f0b';
-        ctx.fillRect(0, 0, 180, 180);
-
-        // Bold #A290CF dripper cone
-        ctx.fillStyle = '#A290CF';
-        ctx.beginPath();
-        ctx.moveTo(36, 44);
-        ctx.lineTo(144, 44);
-        ctx.lineTo(106, 112);
-        ctx.lineTo(74, 112);
-        ctx.closePath();
-        ctx.fill();
-
-        // Base plate & accent drop in #703CF2
-        ctx.fillStyle = '#703CF2';
-        ctx.fillRect(52, 120, 76, 12);
-        ctx.fillRect(82, 140, 16, 18);
-
-        const pngUrl = canvas.toDataURL('image/png');
-        const appleIcon = document.createElement('link');
-        appleIcon.rel = 'apple-touch-icon';
-        appleIcon.sizes = '180x180';
-        appleIcon.href = pngUrl;
-        document.head.appendChild(appleIcon);
-
-        const fav = document.createElement('link');
-        fav.rel = 'icon';
-        fav.type = 'image/png';
-        fav.href = pngUrl;
-        document.head.appendChild(fav);
-
         if (window.location.protocol.startsWith('http')) {
+          const abs = f => new URL(f, window.location.href).href;
           const manifest = {
             name: 'Kávový Deník',
             short_name: 'Kávový Deník',
             description: 'Osobní kávový deník pro ladění V60 a termosky',
-            start_url: window.location.href,
+            start_url: window.location.href.split('#')[0],
             scope: window.location.origin + window.location.pathname,
             display: 'standalone',
             background_color: '#2d1f0b',
             theme_color: '#2d1f0b',
-            icons: [{ src: pngUrl, sizes: '180x180', type: 'image/png', purpose: 'any maskable' }]
+            icons: [
+              { src: abs('icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+              { src: abs('icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
           };
           const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
           const link = document.createElement('link');
