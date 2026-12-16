@@ -17,6 +17,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase Compat SDK (App, Auth, Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -130,6 +134,10 @@
         <button id="headerAddCoffeeBtn" class="px-3 py-1.5 rounded-xl bg-caramel hover:bg-caramel-dark text-white text-xs font-semibold shadow-sm tap-active flex items-center gap-1">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
           <span>Káva</span>
+        </button>
+        <button id="cloudStatusBtn" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/85 text-[11px] font-semibold tap-active flex items-center gap-1.5 transition-colors" title="Cloud synchronizace" aria-label="Cloud synchronizace">
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-white/50"></span>
+          <span id="cloudStatusLabel">Lokálně</span>
         </button>
         <button id="openSettingsBtn" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 tap-active" title="Nastavení" aria-label="Nastavení">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
@@ -479,6 +487,53 @@
         </button>
       </div>
       <div class="p-5 overflow-y-auto space-y-5 safe-bottom">
+        <!-- Cloud Sync (Firebase) -->
+        <div class="space-y-3 pb-4 border-b border-borderwarm">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold text-espresso uppercase tracking-wider">☁️ Cloud synchronizace (Firebase)</h3>
+            <span id="cloudSettingsBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-parchment text-espresso-muted border border-borderwarm">Lokálně</span>
+          </div>
+
+          <!-- Logged out form -->
+          <form id="cloudLoginForm" class="space-y-2.5">
+            <p class="text-xs text-espresso-muted leading-relaxed">Přihlas se jednou na mobilu i notebooku – všechny kávy, pokusy, recepty i API klíč se budou okamžitě synchronizovat.</p>
+            <div>
+              <label class="block text-[11px] font-semibold text-espresso-muted uppercase mb-1">E-mail</label>
+              <input type="email" id="cloudEmailInput" required autocomplete="email" placeholder="tvuj@email.cz" class="w-full px-3.5 py-2.5 rounded-xl border border-borderwarm bg-parchment/40 focus:bg-white focus:outline-none focus:border-caramel">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-espresso-muted uppercase mb-1">Heslo</label>
+              <input type="password" id="cloudPasswordInput" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-borderwarm bg-parchment/40 focus:bg-white focus:outline-none focus:border-caramel">
+            </div>
+            <p id="cloudErrorMsg" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 font-medium"></p>
+            <button type="submit" id="cloudLoginBtn" class="w-full py-2.5 rounded-xl bg-roast hover:bg-roast-soft text-white text-xs font-semibold shadow-xs tap-active disabled:opacity-50">
+              Přihlásit se do cloudu
+            </button>
+          </form>
+
+          <!-- Logged in panel -->
+          <div id="cloudLoggedInPanel" class="hidden space-y-2.5">
+            <div class="p-3 rounded-2xl bg-sage-light/70 border border-sage/30 text-xs space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-espresso-muted">Přihlášený účet:</span>
+                <strong id="cloudUserEmail" class="text-espresso truncate"></strong>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-espresso-muted">Poslední synchronizace:</span>
+                <span id="cloudLastSyncText" class="font-semibold text-sage">—</span>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="cloudForcePushBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-parchment hover:bg-caramel-light border border-borderwarm text-xs font-semibold tap-active">
+                Nahrát lokální data do cloudu
+              </button>
+              <button type="button" id="cloudLogoutBtn" class="px-3.5 py-2.5 rounded-xl border border-borderwarm hover:bg-red-50 hover:text-red-600 text-xs font-semibold tap-active">
+                Odhlásit se
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- Gemini API Key & Model -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -496,7 +551,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-espresso-muted uppercase mb-1">Model</label>
-            <input type="text" id="aiModelInput" placeholder="gemini-4-hydrogen" autocomplete="off" class="w-full px-3.5 py-2 rounded-xl border border-borderwarm bg-parchment/40 focus:bg-white focus:outline-none focus:border-caramel font-mono">
+            <input type="text" id="aiModelInput" placeholder="gemini-2.5-flash" autocomplete="off" class="w-full px-3.5 py-2 rounded-xl border border-borderwarm bg-parchment/40 focus:bg-white focus:outline-none focus:border-caramel font-mono">
           </div>
           <div class="flex gap-2">
             <button type="button" id="saveApiKeyBtn" class="flex-1 py-2.5 rounded-xl bg-caramel hover:bg-caramel-dark text-white text-xs font-semibold tap-active">Uložit nastavení AI</button>
@@ -627,7 +682,29 @@
 
     // ==================== 2. CONSTANTS & DEFAULT DATA ====================
     const STORAGE_KEY = 'kavovy_denik_v3';
-    const DEFAULT_MODEL = 'gemini-4-hydrogen';
+    const DEFAULT_MODEL = 'gemini-2.5-flash';
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBeh8Xz76NejSLw0OQIraEOAIe7M3y17aw",
+      authDomain: "kavovy-denik-b303c.firebaseapp.com",
+      projectId: "kavovy-denik-b303c",
+      storageBucket: "kavovy-denik-b303c.firebasestorage.app",
+      messagingSenderId: "1084094757489",
+      appId: "1:1084094757489:web:8bf6c12b47a470ec9c39d0"
+    };
+
+    let fbAuth = null;
+    let fbDb = null;
+    try {
+      if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+      }
+    } catch (e) {
+      console.warn('Firebase init skipped:', e);
+    }
 
     const DEFAULT_COFFEES = [
       {
@@ -956,83 +1033,187 @@
       aiCoffeeId: null,
       aiHistory: [],
       aiLoading: false,
+      // Cloud sync state
+      cloudUser: null,
+      cloudStatus: 'local', // local | syncing | synced | error
+      lastSyncAt: null,
+      firestoreUnsub: null,
+      applyingRemote: false,
       // Confirm
       confirmCallback: null
     };
-
-    function clone(obj) {
-      return JSON.parse(JSON.stringify(obj));
-    }
-
-    function rescueLegacySettings() {
-      let rescuedKey = '';
-      let rescuedModel = '';
+    function saveData(skipCloud = false) {
+      const payload = {
+        coffees: state.coffees,
+        recipes: state.recipes,
+        apiKey: state.apiKey,
+        model: state.model
+      };
       try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (!k || k === STORAGE_KEY) continue;
-          const val = localStorage.getItem(k);
-          if (!val) continue;
-          if ((k.toLowerCase().includes('key') || k.toLowerCase().includes('api')) && (val.startsWith('AQ.') || val.startsWith('AIza'))) {
-            rescuedKey = val.trim();
-          }
-          if (k.toLowerCase().includes('model') && val.trim().startsWith('gemini')) {
-            rescuedModel = val.trim();
-          }
-          if (val.startsWith('{')) {
-            try {
-              const obj = JSON.parse(val);
-              if (obj.apiKey && typeof obj.apiKey === 'string') rescuedKey = obj.apiKey.trim();
-              if (obj.model && typeof obj.model === 'string') rescuedModel = obj.model.trim();
-            } catch {}
-          }
-        }
-      } catch (e) {
-        console.warn('Legacy rescue skipped:', e);
-      }
-      return { rescuedKey, rescuedModel };
-    }
-
-    function loadData() {
-      let loaded = null;
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) loaded = JSON.parse(raw);
-      } catch (e) {
-        console.warn('Error reading localStorage:', e);
-      }
-
-      if (loaded && typeof loaded === 'object') {
-        state.coffees = Array.isArray(loaded.coffees) && loaded.coffees.length > 0 ? loaded.coffees : clone(DEFAULT_COFFEES);
-        state.recipes = Array.isArray(loaded.recipes) && loaded.recipes.length > 0 ? loaded.recipes : clone(DEFAULT_RECIPES);
-        state.apiKey = typeof loaded.apiKey === 'string' ? loaded.apiKey.trim() : '';
-        state.model = typeof loaded.model === 'string' && loaded.model.trim() ? loaded.model.trim() : DEFAULT_MODEL;
-      } else {
-        const { rescuedKey, rescuedModel } = rescueLegacySettings();
-        state.coffees = clone(DEFAULT_COFFEES);
-        state.recipes = clone(DEFAULT_RECIPES);
-        state.apiKey = rescuedKey;
-        state.model = rescuedModel || DEFAULT_MODEL;
-      }
-
-      // Extra safety net: never allow empty coffees or recipes on startup
-      if (!Array.isArray(state.coffees) || state.coffees.length === 0) state.coffees = clone(DEFAULT_COFFEES);
-      if (!Array.isArray(state.recipes) || state.recipes.length === 0) state.recipes = clone(DEFAULT_RECIPES);
-
-      saveData();
-    }
-
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          coffees: state.coffees,
-          recipes: state.recipes,
-          apiKey: state.apiKey,
-          model: state.model
-        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
         console.warn('Error saving localStorage:', e);
       }
+
+      if (!skipCloud && !state.applyingRemote && state.cloudUser && fbDb) {
+        pushStateToCloud();
+      }
+    }
+
+    function getUserStateDocRef(uid) {
+      return fbDb.collection('users').doc(uid).collection('appData').doc('state');
+    }
+
+    function updateCloudUI() {
+      const btn = document.getElementById('cloudStatusBtn');
+      const dot = document.getElementById('cloudStatusDot');
+      const lbl = document.getElementById('cloudStatusLabel');
+      const badge = document.getElementById('cloudSettingsBadge');
+      const loginForm = document.getElementById('cloudLoginForm');
+      const loggedPanel = document.getElementById('cloudLoggedInPanel');
+      const emailEl = document.getElementById('cloudUserEmail');
+      const syncTextEl = document.getElementById('cloudLastSyncText');
+
+      if (!btn || !dot || !lbl) return;
+
+      if (state.cloudStatus === 'synced') {
+        btn.className = 'px-2.5 py-1.5 rounded-xl bg-sage/25 hover:bg-sage/35 text-emerald-200 text-[11px] font-semibold tap-active flex items-center gap-1.5 transition-colors border border-emerald-400/30';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        lbl.textContent = 'Cloud';
+      } else if (state.cloudStatus === 'syncing') {
+        btn.className = 'px-2.5 py-1.5 rounded-xl bg-amber-500/25 text-amber-200 text-[11px] font-semibold tap-active flex items-center gap-1.5 transition-colors border border-amber-400/30';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        lbl.textContent = 'Sync…';
+      } else if (state.cloudStatus === 'error') {
+        btn.className = 'px-2.5 py-1.5 rounded-xl bg-red-500/25 text-red-200 text-[11px] font-semibold tap-active flex items-center gap-1.5 transition-colors border border-red-400/30';
+        dot.className = 'w-2 h-2 rounded-full bg-red-400';
+        lbl.textContent = 'Chyba';
+      } else {
+        btn.className = 'px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 text-[11px] font-semibold tap-active flex items-center gap-1.5 transition-colors';
+        dot.className = 'w-2 h-2 rounded-full bg-white/45';
+        lbl.textContent = 'Lokálně';
+      }
+
+      if (badge && loginForm && loggedPanel) {
+        if (state.cloudUser) {
+          loginForm.classList.add('hidden');
+          loggedPanel.classList.remove('hidden');
+          if (emailEl) emailEl.textContent = state.cloudUser.email || 'Přihlášen';
+          if (syncTextEl) {
+            syncTextEl.textContent = state.lastSyncAt
+              ? new Date(state.lastSyncAt).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+              : 'Právě připojeno';
+          }
+          if (state.cloudStatus === 'synced') {
+            badge.textContent = 'Synchronizováno';
+            badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sage-light text-sage';
+          } else if (state.cloudStatus === 'syncing') {
+            badge.textContent = 'Synchronizuje se…';
+            badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+          } else {
+            badge.textContent = 'Chyba syncu';
+            badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700';
+          }
+        } else {
+          loginForm.classList.remove('hidden');
+          loggedPanel.classList.add('hidden');
+          badge.textContent = 'Lokálně';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-parchment text-espresso-muted border border-borderwarm';
+        }
+      }
+    }
+
+    async function pushStateToCloud(showSuccessToast = false) {
+      if (!state.cloudUser || !fbDb) return;
+      state.cloudStatus = 'syncing';
+      updateCloudUI();
+      try {
+        const nowIso = new Date().toISOString();
+        await getUserStateDocRef(state.cloudUser.uid).set({
+          coffees: state.coffees,
+          recipes: state.recipes,
+          geminiApiKey: state.apiKey || '',
+          geminiModel: state.model || DEFAULT_MODEL,
+          updatedAt: nowIso
+        });
+        state.lastSyncAt = nowIso;
+        state.cloudStatus = 'synced';
+        updateCloudUI();
+        if (showSuccessToast) showToast('Lokální data nahrána do cloudu');
+      } catch (err) {
+        console.error('Firestore write error:', err);
+        state.cloudStatus = 'error';
+        updateCloudUI();
+        if (showSuccessToast) showToast('Chyba při ukládání do cloudu');
+      }
+    }
+
+    function mapFirebaseAuthError(code) {
+      switch (code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+          return 'Špatný e-mail nebo heslo.';
+        case 'auth/user-not-found':
+          return 'Účet s tímto e-mailem ve Firebase neexistuje.';
+        case 'auth/invalid-email':
+          return 'Neplatný formát e-mailu.';
+        case 'auth/network-request-failed':
+          return 'Chyba sítě. Zkontroluj připojení k internetu.';
+        case 'auth/too-many-requests':
+          return 'Příliš mnoho pokusů. Zkus to prosím za chvíli.';
+        default:
+          return `Chyba přihlášení (${code || 'neznámá'}).`;
+      }
+    }
+
+    function initFirebaseSync() {
+      if (!fbAuth || !fbDb) return;
+      fbAuth.onAuthStateChanged((user) => {
+        if (state.firestoreUnsub) {
+          state.firestoreUnsub();
+          state.firestoreUnsub = null;
+        }
+
+        if (!user) {
+          state.cloudUser = null;
+          state.cloudStatus = 'local';
+          state.lastSyncAt = null;
+          updateCloudUI();
+          return;
+        }
+
+        state.cloudUser = user;
+        state.cloudStatus = 'syncing';
+        updateCloudUI();
+
+        state.firestoreUnsub = getUserStateDocRef(user.uid).onSnapshot((doc) => {
+          if (!doc.exists) {
+            // First-time cloud setup: upload current local data
+            pushStateToCloud(false);
+            return;
+          }
+          const remote = doc.data() || {};
+          state.applyingRemote = true;
+          try {
+            if (Array.isArray(remote.coffees) && remote.coffees.length > 0) state.coffees = remote.coffees;
+            if (Array.isArray(remote.recipes) && remote.recipes.length > 0) state.recipes = remote.recipes;
+            if (typeof remote.geminiApiKey === 'string') state.apiKey = remote.geminiApiKey.trim();
+            if (typeof remote.geminiModel === 'string' && remote.geminiModel.trim()) state.model = remote.geminiModel.trim();
+            state.lastSyncAt = remote.updatedAt || new Date().toISOString();
+            state.cloudStatus = 'synced';
+            saveData(true);
+            refreshSettingsUI();
+            render();
+          } finally {
+            state.applyingRemote = false;
+            updateCloudUI();
+          }
+        }, (err) => {
+          console.error('Firestore snapshot error:', err);
+          state.cloudStatus = 'error';
+          updateCloudUI();
+        });
+      });
     }
 
     // ==================== 4. HELPERS ====================
@@ -2215,7 +2396,51 @@
         badge.textContent = 'Nenastaveno';
         badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-parchment text-espresso-muted border border-borderwarm';
       }
+      updateCloudUI();
     }
+
+    document.getElementById('cloudStatusBtn').addEventListener('click', () => openModal('settingsModal'));
+
+    document.getElementById('cloudLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('cloudErrorMsg');
+      const btn = document.getElementById('cloudLoginBtn');
+      const email = document.getElementById('cloudEmailInput').value.trim();
+      const password = document.getElementById('cloudPasswordInput').value;
+      errEl.classList.add('hidden');
+
+      if (!fbAuth) {
+        errEl.textContent = 'Firebase SDK se nepodařilo načíst. Zkontroluj připojení.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Přihlašuji…';
+      try {
+        await fbAuth.signInWithEmailAndPassword(email, password);
+        document.getElementById('cloudPasswordInput').value = '';
+        showToast('Přihlášeno do cloudu');
+      } catch (err) {
+        errEl.textContent = mapFirebaseAuthError(err?.code);
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Přihlásit se do cloudu';
+      }
+    });
+
+    document.getElementById('cloudForcePushBtn').addEventListener('click', () => pushStateToCloud(true));
+
+    document.getElementById('cloudLogoutBtn').addEventListener('click', async () => {
+      if (!fbAuth) return;
+      try {
+        await fbAuth.signOut();
+        showToast('Odhlášeno z cloudu');
+      } catch {
+        showToast('Nepodařilo se odhlásit');
+      }
+    });
 
     document.getElementById('toggleApiKeyVisBtn').addEventListener('click', () => {
       const inp = document.getElementById('apiKeyInput');
@@ -2356,6 +2581,7 @@
 
     loadData();
     render();
+    initFirebaseSync();
   </script>
 </body>
 </html>
