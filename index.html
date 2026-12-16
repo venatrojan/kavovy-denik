@@ -3530,11 +3530,28 @@
       }
 
       const cups = brews.length;
-      const grams = brews.reduce((sum, x) => sum + (Number(x.b.dose) || 0), 0);
+      // Dopité balíčky (zbývá 0 g) se počítají celé, i když nejsou zapsané všechny šálky.
+      // Nezapsané gramy patří do období posledního pokusu s tou kávou.
+      let extraGrams = 0, extraCost = 0;
+      state.coffees.forEach(c => {
+        const total = Number(c.weightTotal) || 0;
+        const all = c.brews || [];
+        if (!all.length || !total || (Number(c.weightRemaining) || 0) > 0) return;
+        const logged = all.reduce((sum, b) => sum + (Number(b.dose) || 0), 0);
+        const missing = total - logged;
+        if (missing <= 0) return;
+        const lastAt = all.map(b => String(b.createdAt || '')).sort().pop();
+        const d = new Date(lastAt);
+        if (isNaN(d.getTime()) || !pi.test(d)) return;
+        extraGrams += missing;
+        if (Number(c.price) > 0) extraCost += missing * c.price / total;
+      });
+      const grams = brews.reduce((sum, x) => sum + (Number(x.b.dose) || 0), 0) + extraGrams;
       const avg = brews.reduce((sum, x) => sum + (Number(x.b.rating) || 0), 0) / cups;
       const priced = brews.filter(x => Number(x.c.price) > 0 && Number(x.c.weightTotal) > 0);
-      const cost = priced.reduce((sum, x) => sum + (Number(x.b.dose) || 0) * x.c.price / x.c.weightTotal, 0);
-      const cupCost = priced.length ? cost / priced.length : null;
+      const loggedCost = priced.reduce((sum, x) => sum + (Number(x.b.dose) || 0) * x.c.price / x.c.weightTotal, 0);
+      const cost = loggedCost + extraCost;
+      const cupCost = priced.length ? loggedCost / priced.length : null;
       const coffeeIds = [...new Set(brews.map(x => x.c.id))];
       const unpriced = coffeeIds.filter(id => { const c = state.coffees.find(x => x.id === id); return !(Number(c.price) > 0); }).length;
       const caffeineG = grams * 10 / 1000;
@@ -3567,10 +3584,11 @@
               ['Průměr', fmtNum(avg)],
               ['Káva', grams >= 1000 ? fmtNum(grams / 1000) + ' kg' : Math.round(grams) + ' g'],
               ['Druhů', String(coffeeIds.length)],
-              ['Vypito za', priced.length ? Math.round(cost) + ' Kč' : '—'],
+              ['Vypito za', cost > 0 ? Math.round(cost) + ' Kč' : '—'],
               ['Šálek', cupCost !== null ? Math.round(cupCost) + ' Kč' : '—'],
               ['Kofein', fmtNum(caffeineG) + ' g']
             ])}
+            ${extraGrams ? `<p class="t-body">Spotřeba počítá dopité balíčky celé, včetně ${Math.round(extraGrams)} g z nezapsaných šálků.</p>` : ''}
             ${unpriced ? `<p class="t-body">Cena chybí u ${n(unpriced, 'kávy', 'káv', 'káv')}, do útraty se nepočítá. Doplníš ji přes Upravit kávu.</p>` : ''}
           </section>
 
