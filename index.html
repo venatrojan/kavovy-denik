@@ -1000,9 +1000,18 @@
 
     // ==================== 3. CONSTANTS & PRELOADED DATA ====================
     const STORAGE_KEY = 'kavovy_denik_v7';
-    const DEFAULT_MODEL = 'gemini-2.5-flash';
+    const DEFAULT_MODEL = 'gemini-3.5-flash';
+    const GEMINI_MODELS = [
+      { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash (doporučeno)' },
+      { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash' },
+      { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite (rychlý, slabší)' }
+    ];
 
-    const TASTE_TAGS = ['Ovocné', 'Sladké', 'Čajové', 'Šťavnaté', 'Čokoládové', 'Čisté', 'Ploché', 'Svíravé'];
+    // Konkrétní chuťové tóny (z nich se počítá profil u baristy)
+    const TONE_TAGS = ['Peckoviny', 'Bobuloviny', 'Citrus', 'Tropické', 'Květinové', 'Čajové', 'Karamel', 'Čokoládové', 'Ořechy', 'Kvašené', 'Ovocné'];
+    // Celkový dojem
+    const FEEL_TAGS = ['Sladké', 'Šťavnaté', 'Čisté', 'Ploché', 'Svíravé'];
+    const TASTE_TAGS = [...TONE_TAGS, ...FEEL_TAGS];
 
     const BALANCE_MAP = {
       '-2': { label: 'Moc kyselé', advice: 'Podextrahované. Uber 1–2 kliky na Timemore C3S PRO nebo zvedni teplotu vody.' },
@@ -1436,7 +1445,8 @@
       settings: {
         geminiApiKey: '',
         geminiModel: DEFAULT_MODEL,
-        currentClicks: null // kde je teď nastavený mlýnek
+        currentClicks: null, // kde je teď nastavený mlýnek
+        currentClicksAt: 0   // kdy se naposledy změnil (rozhoduje při synchronizaci)
       },
       migrations: {
         early_coffees_v1: false
@@ -1659,6 +1669,13 @@
         changed = true;
       }
 
+      // Jednorázově přepnout baristu na Gemini 3.5 Flash
+      if (!state.migrations.model_35_flash) {
+        state.settings.geminiModel = DEFAULT_MODEL;
+        state.migrations.model_35_flash = true;
+        changed = true;
+      }
+
       state.coffees.forEach(c => {
         if (!Array.isArray(c.brews)) c.brews = [];
         c.brews.forEach(b => {
@@ -1704,7 +1721,8 @@
         state.settings = {
           geminiApiKey: String(parsed.settings?.geminiApiKey || parsed.settings?.apiKey || '').trim(),
           geminiModel: String(parsed.settings?.geminiModel || parsed.settings?.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL,
-          currentClicks: Number.isFinite(Number(parsed.settings?.currentClicks)) && parsed.settings?.currentClicks !== null ? Number(parsed.settings.currentClicks) : null
+          currentClicks: Number.isFinite(Number(parsed.settings?.currentClicks)) && parsed.settings?.currentClicks !== null ? Number(parsed.settings.currentClicks) : null,
+          currentClicksAt: Number(parsed.settings?.currentClicksAt) || 0
         };
         state.migrations = parsed.migrations && typeof parsed.migrations === 'object' ? parsed.migrations : {};
       } else {
@@ -1714,7 +1732,8 @@
         state.settings = {
           geminiApiKey: rescued.apiKey || '',
           geminiModel: rescued.model || DEFAULT_MODEL,
-          currentClicks: null
+          currentClicks: null,
+          currentClicksAt: 0
         };
         state.migrations = {};
       }
@@ -1745,7 +1764,8 @@
           geminiModel: state.settings.geminiModel || DEFAULT_MODEL,
           apiKey: state.settings.geminiApiKey || '',
           model: state.settings.geminiModel || DEFAULT_MODEL,
-          currentClicks: state.settings.currentClicks ?? null
+          currentClicks: state.settings.currentClicks ?? null,
+          currentClicksAt: state.settings.currentClicksAt || 0
         },
         migrations: state.migrations || { early_coffees_v1: true },
         deviceId: DEVICE_ID,
@@ -1843,8 +1863,11 @@
               const md = data.settings.geminiModel || data.settings.model || DEFAULT_MODEL;
               if (ak) state.settings.geminiApiKey = String(ak).trim();
               state.settings.geminiModel = String(md).trim() || DEFAULT_MODEL;
-              if (data.settings.currentClicks !== undefined && data.settings.currentClicks !== null) {
+              // Kliky převzít jen když jsou v cloudu novější než tady
+              const remoteAt = Number(data.settings.currentClicksAt) || 0;
+              if (data.settings.currentClicks !== undefined && data.settings.currentClicks !== null && remoteAt > (state.settings.currentClicksAt || 0)) {
                 state.settings.currentClicks = Number(data.settings.currentClicks);
+                state.settings.currentClicksAt = remoteAt;
               }
             }
             state.migrations = data.migrations && typeof data.migrations === 'object' ? data.migrations : {};
@@ -1997,12 +2020,22 @@
     }
     let clicksSyncTimer = null;
     function setCurrentClicks(n) {
-      state.settings.currentClicks = Math.max(0, Math.min(60, Math.round(Number(n) || 0)));
+      state.settings.currentClicks = Math.max(1, Math.min(60, Math.round(Number(n) || 1)));
+      state.settings.currentClicksAt = Date.now();
       persistLocal();
       // do cloudu až po chvíli, ať se při klikání na +/- neposílá každý krok
       clearTimeout(clicksSyncTimer);
-      clicksSyncTimer = setTimeout(() => { if (state.user) pushToCloud(); }, 800);
+      clicksSyncTimer = setTimeout(flushClicksSync, 600);
     }
+    function flushClicksSync() {
+      if (!clicksSyncTimer) return;
+      clearTimeout(clicksSyncTimer);
+      clicksSyncTimer = null;
+      if (state.user) pushToCloud();
+    }
+    // Když appku zavřeš nebo přepneš hned po kliknutí, uloží se to i tak
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushClicksSync(); });
+    window.addEventListener('pagehide', flushClicksSync);
 
     function sortedBrews(coffee) {
       return [...(coffee.brews || [])].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -2184,13 +2217,14 @@
 
       const clicks = getCurrentClicks();
       const grinderCard = `
-        <section class="card-dark row-between">
-          <div class="stack-4" style="min-width:0;">
-            <span class="t-body">Mlýnek je teď na</span>
-            <span id="homeClicksVal" class="t-mono-title t-crisp">${clicks} kliků</span>
+        <section class="card-dark stack-12">
+          <div class="row-between">
+            <span class="t-body t-bold t-crisp">Mlýnek je teď na</span>
+            <span id="homeClicksRev" class="t-mono">${formatClicks(clicks)}</span>
           </div>
-          <div class="row gap-8">
+          <div class="stepper">
             <button id="homeClicksMinus" type="button" class="stepper-btn" aria-label="Uber klik">-</button>
+            <input id="homeClicksInput" type="number" inputmode="numeric" min="1" max="60" class="input t-mono" style="text-align:center;" value="${clicks}" aria-label="Aktuální počet kliků">
             <button id="homeClicksPlus" type="button" class="stepper-btn" aria-label="Přidej klik">+</button>
           </div>
         </section>`;
@@ -2291,13 +2325,22 @@
         pushRoute('brewForm', { coffeeId: cur ? cur.id : (state.coffees[0]?.id || '') });
       });
 
+      const clicksInput = document.getElementById('homeClicksInput');
+      const showClicks = () => {
+        const n = getCurrentClicks();
+        if (clicksInput && document.activeElement !== clicksInput) clicksInput.value = n;
+        const rev = document.getElementById('homeClicksRev');
+        if (rev) rev.textContent = formatClicks(n);
+      };
       const bumpClicks = delta => {
-        setCurrentClicks(getCurrentClicks() + delta);
-        const el = document.getElementById('homeClicksVal');
-        if (el) el.textContent = getCurrentClicks() + ' kliků';
+        const base = clicksInput && clicksInput.value !== '' ? Number(clicksInput.value) : getCurrentClicks();
+        setCurrentClicks(base + delta);
+        if (clicksInput) clicksInput.value = getCurrentClicks();
+        showClicks();
       };
       document.getElementById('homeClicksMinus')?.addEventListener('click', () => bumpClicks(-1));
       document.getElementById('homeClicksPlus')?.addEventListener('click', () => bumpClicks(1));
+      clicksInput?.addEventListener('change', () => { setCurrentClicks(clicksInput.value); showClicks(); });
 
       document.getElementById('homeAddCoffeeBtn')?.addEventListener('click', () => pushRoute('coffeeForm', {}));
       document.getElementById('homeAddCoffeeHeroBtn')?.addEventListener('click', () => pushRoute('coffeeForm', {}));
@@ -2718,7 +2761,15 @@
           <div class="stack-8">
             <span class="field-label">Chuťové tóny</span>
             <div class="row-wrap">
-              ${TASTE_TAGS.map(t => `
+              ${TONE_TAGS.map(t => `
+                <button type="button" class="chip ${d.tags.includes(t) ? 'selected' : ''}" data-bf-tag="${t}">${t}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="stack-8">
+            <span class="field-label">Celkový dojem</span>
+            <div class="row-wrap">
+              ${FEEL_TAGS.map(t => `
                 <button type="button" class="chip ${d.tags.includes(t) ? 'selected' : ''}" data-bf-tag="${t}">${t}</button>
               `).join('')}
             </div>
@@ -2921,6 +2972,7 @@
           coffee.weightRemaining = Math.max(0, round1(remOf(coffee) - record.dose));
           if (coffee.status === 'resting') coffee.status = 'active';
           state.settings.currentClicks = record.clicks; // mlýnek zůstal na těchhle klicích
+          state.settings.currentClicksAt = Date.now();
         }
 
         const wasEdit = !!d.brewId;
@@ -3470,9 +3522,15 @@
       const brews = [];
       state.coffees.forEach(c => (c.brews || []).forEach(b => brews.push(b)));
       const methods = avgGroups(brews.map(b => ({ key: b.method, value: Number(b.rating) })));
+      // Jen konkrétní tóny u pokusů 8,5+; obecné „Ovocné“ až za konkrétním ovocem
       const tagCount = {};
-      brews.filter(b => Number(b.rating) >= 8.5).forEach(b => (b.tags || []).forEach(t => { tagCount[t] = (tagCount[t] || 0) + 1; }));
-      const tags = Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a]);
+      brews.filter(b => Number(b.rating) >= 8.5).forEach(b => (b.tags || []).forEach(t => {
+        if (TONE_TAGS.includes(t)) tagCount[t] = (tagCount[t] || 0) + 1;
+      }));
+      const tags = Object.keys(tagCount)
+        .sort((a, b) => (a === 'Ovocné') - (b === 'Ovocné') || tagCount[b] - tagCount[a])
+        .slice(0, 3)
+        .map(t => ({ key: t, n: tagCount[t] }));
       return { processes, countries, roasteries, methods, tags, coffeeCount: rated.length, brewCount: brews.length };
     }
 
@@ -3485,7 +3543,7 @@
       out += '- Země: ' + fmtList(p.countries) + '\n';
       out += '- Pražírny: ' + fmtList(p.roasteries) + '\n';
       out += '- Metody: ' + fmtList(p.methods) + '\n';
-      out += '- Chuťové tóny u pokusů 8,5+: ' + (p.tags.join(', ') || 'zatím nic') + '\n\n';
+      out += '- Nejčastější chuťové tóny u pokusů 8,5+: ' + (p.tags.map(t => t.key + ' ' + t.n + 'x').join(', ') || 'zatím nic') + '\n\n';
       out += 'VŠECHNY KÁVY V DENÍKU:\n';
       [...state.coffees].sort((a, b) => (Number(b.order) || 0) - (Number(a.order) || 0)).forEach(c => {
         const best = bestBrew(c);
@@ -3634,8 +3692,12 @@
           </section>
           ${p.tags.length ? `
             <section class="card-dark stack-8">
-              <h3 class="t-title t-crisp">Chutě u nejlepších pokusů</h3>
-              ${metaRow(p.tags.slice(0, 6), 't-body t-bold t-crisp')}
+              <h3 class="t-title t-crisp">Tóny u pokusů 8,5+</h3>
+              ${p.tags.map(t => `
+                <div class="row-between">
+                  <span class="t-body t-bold t-crisp">${esc(t.key)}</span>
+                  <span class="t-mono">${t.n}×</span>
+                </div>`).join('')}
             </section>` : ''}
 `;
         details = `
@@ -3731,7 +3793,7 @@
         focus + buildJournalContext() + '\nKONVERZACE:\n' + historyStr;
 
       const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const fallbacks = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].filter(m => m !== primaryModel);
+      const fallbacks = GEMINI_MODELS.map(m => m.id).filter(m => m !== primaryModel);
 
       try {
         let usedModel = primaryModel;
@@ -3853,7 +3915,11 @@
             </div>
             <div class="field">
               <label class="field-label" for="setModel">Model</label>
-              <input id="setModel" type="text" class="input t-mono" value="${esc(state.settings.geminiModel)}">
+              <select id="setModel" class="select">
+                ${GEMINI_MODELS.map(m => `<option value="${m.id}" ${state.settings.geminiModel === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
+                ${GEMINI_MODELS.some(m => m.id === state.settings.geminiModel) ? '' : `<option value="${esc(state.settings.geminiModel)}" selected>${esc(state.settings.geminiModel)} (vlastní)</option>`}
+              </select>
+              <p class="t-body">Všechny tři jsou v bezplatné úrovni Gemini API.</p>
             </div>
             <button id="setSaveAiBtn" type="button" class="btn btn-sec-on-dark btn-full">Uložit nastavení AI</button>
           </section>
